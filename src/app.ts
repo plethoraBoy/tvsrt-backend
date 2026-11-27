@@ -31,8 +31,10 @@ app.use((_req, res, next) => {
 app.use(helmet());
 app.use(cors({ origin: resolveCorsOrigins(), credentials: true }));
 app.use(express.json({ limit: "10mb" }));
-app.use(morgan("dev"));
+app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 1000 }));
+// Stricter limit on authentication endpoints to slow brute-force attempts.
+app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }));
 
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 

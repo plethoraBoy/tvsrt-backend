@@ -76,10 +76,10 @@ describe("enterprise coverage API", () => {
   const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
   it("keeps the backend registry in exact parity with the frozen shared catalog", () => {
-    const catalogPath = path.resolve(__dirname, "../../restaurant-pos/packages/shared/src/enterpriseCatalog.ts");
+    const catalogPath = path.resolve(__dirname, "../packages/shared/src/enterpriseCatalog.ts");
     const text = readFileSync(catalogPath, "utf8");
     const catalogKeys = [...text.matchAll(/\bdefine\(\s*["']([^"']+)["']/g)].map((match) => match[1]);
-    expect(catalogKeys).toHaveLength(166);
+    expect(catalogKeys).toHaveLength(167);
     expect(new Set(ENTERPRISE_REGISTRY_KEYS)).toEqual(new Set(catalogKeys));
     expect(ENTERPRISE_REGISTRY_KEYS).toHaveLength(catalogKeys.length);
     expect(new Set(ENTERPRISE_REGISTRY_KEYS).size).toBe(ENTERPRISE_REGISTRY_KEYS.length);

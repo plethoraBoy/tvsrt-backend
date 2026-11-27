@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 // Pure filesystem consistency check for B-06: no Prisma client or database connection is used.
 const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const repoRoot = path.resolve(backendRoot, "..");
 const activeSchema = readFileSync(path.join(backendRoot, "prisma", "schema.prisma"), "utf8");
 
 function fieldType(model: string, field: string): string | undefined {
@@ -17,7 +16,7 @@ function fieldType(model: string, field: string): string | undefined {
 }
 
 function scriptsOf(packageJsonPath: string): Record<string, string> {
-  const packageJson = JSON.parse(readFileSync(path.join(repoRoot, packageJsonPath), "utf8")) as {
+  const packageJson = JSON.parse(readFileSync(path.join(backendRoot, packageJsonPath), "utf8")) as {
     scripts?: Record<string, string>;
   };
   return packageJson.scripts ?? {};
@@ -57,11 +56,9 @@ describe("Prisma schema governance (B-06)", () => {
 
   it("does not reference archived schemas from backend or root package scripts", () => {
     const archivedSchemaReference = /database[\\/]schema[^"'\s]*\.prisma/;
-    for (const packageJsonPath of ["backend/package.json", "package.json"]) {
-      const offending = Object.entries(scriptsOf(packageJsonPath)).filter(([, command]) =>
-        archivedSchemaReference.test(command)
-      );
-      expect(offending, `${packageJsonPath} scripts`).toEqual([]);
-    }
+    const offending = Object.entries(scriptsOf("package.json")).filter(([, command]) =>
+      archivedSchemaReference.test(command)
+    );
+    expect(offending, "package.json scripts").toEqual([]);
   });
 });

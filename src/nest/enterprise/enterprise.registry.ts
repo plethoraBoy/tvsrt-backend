@@ -5811,6 +5811,21 @@ export const ENTERPRISE_DESCRIPTORS: readonly EnterpriseDescriptor[] = [
       "updatedAt"
     ],
     "supportsRestore": true
+  },
+  {
+    "key": "subscriptionManagement",
+    "label": "Subscription Management",
+    "section": "systemAdministration",
+    "surface": "existing",
+    "route": "/admin/subscriptions",
+    "permission": "superadmin",
+    "fields": [],
+    "columns": [
+      "name",
+      "status",
+      "branchId",
+      "createdAt"
+    ]
   }
 ];
 

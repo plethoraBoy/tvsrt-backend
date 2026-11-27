@@ -32,7 +32,7 @@ import {
   retentionByMonth,
   wastageAnalytics,
 } from "../src/nest/reports/analytics-values.js";
-import * as shared from "../../restaurant-pos/packages/shared/src/permissions.js";
+import * as shared from "../packages/shared/src/permissions.js";
 
 describe("expanded permission vocabulary", () => {
   it("keeps the shared and backend copies in sync", () => {

@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { OrdersController } from "../src/nest/orders/orders.controller.js";
 import { OrdersService } from "../src/nest/orders/orders.service.js";
 import { AllExceptionsFilter } from "../src/nest/common/filters/all-exceptions.filter.js";
-import { createOrderSchema } from "../../restaurant-pos/packages/validation/src/index.js";
+import { createOrderSchema } from "../packages/validation/src/index.js";
 
 const CLIENT_ID = "9f8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 const IDEMPOTENCY_KEY = "2b1a0c9d-8e7f-4a6b-9c5d-3e2f1a0b9c8d";

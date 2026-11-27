@@ -9,7 +9,7 @@ import { AuthController } from "../src/nest/auth/auth.controller.js";
 import { AuthService } from "../src/nest/auth/auth.service.js";
 import { PinLoginDto } from "../src/nest/auth/dto/pin-login.dto.js";
 import { AllExceptionsFilter } from "../src/nest/common/filters/all-exceptions.filter.js";
-import { pinLoginSchema } from "../../restaurant-pos/packages/validation/src/index.js";
+import { pinLoginSchema } from "../packages/validation/src/index.js";
 
 function dto(value: Partial<PinLoginDto>): PinLoginDto {
   return Object.assign(new PinLoginDto(), value);

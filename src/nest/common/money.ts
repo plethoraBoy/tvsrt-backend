@@ -3,9 +3,9 @@ import { Decimal } from "@prisma/client/runtime/library";
 export type Numeric = string | number | Decimal;
 
 export const D = (value: Numeric): Decimal => new Decimal(value as Decimal.Value);
-export const round2 = (value: Decimal): Decimal => value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-export const num = (value: Decimal): number => value.toNumber();
-export const str = (value: Decimal): string => round2(value).toFixed(2);
+export const round2 = (value: Numeric): Decimal => D(value).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+export const num = (value: Numeric): number => D(value).toNumber();
+export const str = (value: Numeric): string => round2(value).toFixed(2);
 
 /** Integer minor units (paise) using banker-safe HALF_UP rounding. */
 export function toMinor(value: Numeric): number {

@@ -1,0 +1,39 @@
+{
+  "restaurantName": "Sky View",
+  "applicationName": "Skyview POS",
+  "shortName": "Skyview",
+  "tagline": "Restaurant Management",
+  "colors": {
+    "ink": "#12333B",
+    "accent": "#0E7C86",
+    "iconBackground": "#0B2B33"
+  },
+  "assets": {
+    "fullWhite": "brand/svg/logo-white.svg",
+    "fullDark": "brand/svg/logo-dark.svg",
+    "fullWhiteTrim": "brand/svg/logo-white-trim.svg",
+    "fullDarkTrim": "brand/svg/logo-dark-trim.svg",
+    "symbolWhite": "brand/svg/logo-symbol-white.svg",
+    "symbolDark": "brand/svg/logo-symbol-dark.svg",
+    "favicon": "brand/icons/app-icon-32.png",
+    "faviconIco": "brand/icons/app-icon.ico",
+    "appIcon": "brand/icons/app-icon-512.png",
+    "androidAdaptiveForeground": "brand/icons/android-adaptive-foreground.png",
+    "androidAdaptiveBackground": "brand/icons/android-adaptive-background.png",
+    "notificationIcon": "brand/icons/notification-icon-white.png",
+    "print": "brand/png/logo-dark-print.png"
+  },
+  "source": {
+    "file": "brand/source/logo-white.svg",
+    "width": 578,
+    "height": 412,
+    "aspectRatio": "578 / 412",
+    "background": "transparent",
+    "description": "Official white chef-figure wordmark; all variants are derived from this vector."
+  },
+  "symbol": {
+    "width": 293.5,
+    "height": 371,
+    "aspectRatio": "293.5 / 371"
+  }
+}

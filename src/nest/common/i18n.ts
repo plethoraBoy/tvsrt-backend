@@ -1,5 +1,5 @@
-import en from "../../../../restaurant-pos/packages/shared/src/locales/en.json";
-import ta from "../../../../restaurant-pos/packages/shared/src/locales/ta.json";
+import en from "../../../packages/shared/src/locales/en.json";
+import ta from "../../../packages/shared/src/locales/ta.json";
 
 export type Locale = "en" | "ta";
 
