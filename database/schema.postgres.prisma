@@ -1,0 +1,662 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  users       User[]
+  rolePerms   RolePermission[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Permission {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  roles     RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  @@id([roleId, permissionId])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  phone        String?
+  roleId       String
+  role         Role     @relation(fields: [roleId], references: [id])
+  branchId     String?
+  branch       Branch?  @relation(fields: [branchId], references: [id])
+  active       Boolean  @default(true)
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  shifts       Shift[]
+  attendance   Attendance[]
+  orders       Order[]  @relation("CreatedBy")
+  auditLogs    AuditLog[]
+  refreshTokens RefreshToken[]
+  lastLoginAt  DateTime?
+  deletedAt    DateTime?
+
+  @@index([active, deletedAt])
+  @@index([branchId])
+}
+
+model Restaurant {
+  id        String   @id @default(cuid())
+  name      String
+  logoUrl   String?
+  address   String?
+  phone     String?
+  email     String?
+  gstin     String?
+  branches  Branch[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+}
+
+model Branch {
+  id          String   @id @default(cuid())
+  restaurantId String
+  restaurant  Restaurant @relation(fields: [restaurantId], references: [id])
+  name        String
+  code        String   @unique
+  address     String?
+  phone       String?
+  floors      Floor[]
+  users       User[]
+  orders      Order[]
+  inventories Inventory[]
+  shifts      Shift[]
+  menuPrices  BranchMenuPrice[]
+  menuSchedules MenuAvailabilitySchedule[]
+  ingredientBatches IngredientBatch[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  @@index([restaurantId])
+  @@index([code])
+}
+
+model Floor {
+  id       String   @id @default(cuid())
+  branchId String
+  branch   Branch   @relation(fields: [branchId], references: [id])
+  name     String
+  sortOrder Int     @default(0)
+  tables   DiningTable[]
+}
+
+model DiningTable {
+  id        String   @id @default(cuid())
+  floorId   String
+  floor     Floor    @relation(fields: [floorId], references: [id])
+  number    String
+  capacity  Int      @default(4)
+  status    String   @default("AVAILABLE") // AVAILABLE,OCCUPIED,RESERVED,CLEANING
+  posX      Int      @default(0)
+  posY      Int      @default(0)
+  shape     String   @default("square")
+  orders    Order[]
+  @@unique([floorId, number])
+}
+
+model MenuCategory {
+  id        String   @id @default(cuid())
+  name      String
+  nameTa    String?
+  parentId  String?
+  parent    MenuCategory? @relation("CatTree", fields: [parentId], references: [id])
+  children  MenuCategory[] @relation("CatTree")
+  sortOrder Int      @default(0)
+  imageUrl  String?
+  imageAlt  String?
+  imageCredit String?
+  active    Boolean  @default(true)
+  items     MenuItem[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  @@index([parentId])
+  @@index([active])
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  categoryId  String
+  category    MenuCategory @relation(fields: [categoryId], references: [id])
+  name        String
+  nameTa      String?
+  description String?
+  descriptionTa String?
+  imageUrl    String?
+  imageAlt    String?
+  imageCredit String?
+  price       Decimal @db.Decimal(12,2)
+  cost        Decimal    @default(0) @db.Decimal(12,2)
+  isVeg       Boolean  @default(true)
+  isBestseller Boolean @default(false)
+  available   Boolean  @default(true)
+  taxRate     Decimal    @default(0) @db.Decimal(12,2)
+  prepTime    Int      @default(10)
+  station     String   @default("MAIN")
+  hasVariants Boolean  @default(false)
+  variants    MenuVariant[]
+  addonGroups MenuItemAddonGroup[]
+  schedules   MenuAvailabilitySchedule[]
+  branchPrices BranchMenuPrice[]
+  recipes     Recipe[]
+  orderItems  OrderItem[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  @@index([categoryId])
+  @@index([available])
+  @@index([station])
+}
+
+model MenuVariant {
+  id         String   @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name       String
+  nameTa     String?
+  priceDelta Decimal    @default(0) @db.Decimal(12,2)
+  available  Boolean  @default(true)
+  sku        String?
+}
+
+model AddonGroup {
+  id        String   @id @default(cuid())
+  name      String
+  nameTa    String?
+  required  Boolean  @default(false)
+  minSelect Int      @default(0)
+  maxSelect Int      @default(1)
+  addons    Addon[]
+  items     MenuItemAddonGroup[]
+}
+
+model Addon {
+  id          String   @id @default(cuid())
+  groupId     String
+  group       AddonGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name        String
+  nameTa      String?
+  price       Decimal    @default(0) @db.Decimal(12,2)
+  available   Boolean  @default(true)
+}
+
+model MenuItemAddonGroup {
+  menuItemId   String
+  addonGroupId String
+  menuItem     MenuItem   @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  addonGroup   AddonGroup @relation(fields: [addonGroupId], references: [id], onDelete: Cascade)
+  @@id([menuItemId, addonGroupId])
+}
+
+/// Recurring day/time windows during which a menu item is offered. A null
+/// branchId means the schedule applies to every branch.
+model MenuAvailabilitySchedule {
+  id          String    @id @default(cuid())
+  menuItemId  String
+  menuItem    MenuItem  @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  branchId    String?
+  branch      Branch?   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  dayOfWeek   Int
+  startMinute Int
+  endMinute   Int
+  enabled     Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([menuItemId, dayOfWeek])
+  @@index([branchId])
+}
+
+/// Branch override for a menu item's base price.
+model BranchMenuPrice {
+  id         String   @id @default(cuid())
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  price      Decimal  @default(0) @db.Decimal(12,2)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([branchId, menuItemId])
+  @@index([menuItemId])
+}
+
+model Ingredient {
+  id            String   @id @default(cuid())
+  name          String
+  nameTa        String?
+  unit          String
+  minStock      Decimal    @default(0) @db.Decimal(12,2)
+  costPerUnit   Decimal    @default(0) @db.Decimal(12,2)
+  inventories        Inventory[]
+  recipeItems        RecipeItem[]
+  purchaseOrderItems PurchaseOrderItem[]
+  stockAdjustments   StockAdjustment[]
+  batches            IngredientBatch[]
+  createdAt          DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Inventory {
+  id           String   @id @default(cuid())
+  branchId     String
+  branch       Branch   @relation(fields: [branchId], references: [id])
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+  quantity     Decimal    @default(0) @db.Decimal(12,2)
+  updatedAt    DateTime @updatedAt
+  @@unique([branchId, ingredientId])
+  @@index([branchId])
+}
+
+model Recipe {
+  id         String   @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name       String?
+  items      RecipeItem[]
+}
+
+model RecipeItem {
+  id           String   @id @default(cuid())
+  recipeId     String
+  recipe       Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+  quantity     Decimal @db.Decimal(12,2)
+  unit         String
+}
+
+model Supplier {
+  id        String   @id @default(cuid())
+  name      String
+  contact   String?
+  email     String?
+  phone     String?
+  address   String?
+  pos       PurchaseOrder[]
+  batches   IngredientBatch[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PurchaseOrder {
+  id         String   @id @default(cuid())
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  branchId   String
+  status     String   @default("DRAFT") // DRAFT,ORDERED,RECEIVED,CANCELLED
+  total      Decimal    @default(0) @db.Decimal(12,2)
+  items      PurchaseOrderItem[]
+  batches    IngredientBatch[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model PurchaseOrderItem {
+  id              String   @id @default(cuid())
+  purchaseOrderId String
+  po              PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  ingredientId    String
+  ingredient      Ingredient @relation(fields: [ingredientId], references: [id])
+  quantity        Decimal @db.Decimal(12,2)
+  unitCost        Decimal @db.Decimal(12,2)
+  receivedQty     Decimal    @default(0) @db.Decimal(12,2)
+  batches         IngredientBatch[]
+}
+
+model StockAdjustment {
+  id           String   @id @default(cuid())
+  branchId     String
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+  type         String   // WASTAGE,ADJUSTMENT,TRANSFER
+  quantity     Decimal @db.Decimal(12,2)
+  reason       String?
+  userId       String?
+  createdAt    DateTime @default(now())
+}
+
+/// A received ingredient lot. Quantities are tracked independently of the
+/// aggregate Inventory row so expiry dates can be consumed FIFO-style without
+/// changing order stock deduction or cancellation reversal behavior.
+model IngredientBatch {
+  id                  String             @id @default(cuid())
+  batchCode           String
+  branchId            String
+  branch              Branch             @relation(fields: [branchId], references: [id])
+  ingredientId        String
+  ingredient          Ingredient         @relation(fields: [ingredientId], references: [id])
+  quantity            Decimal            @default(0) @db.Decimal(12,3)
+  expiryDate          DateTime
+  supplierId          String?
+  supplier            Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  purchaseOrderId     String?
+  purchaseOrder       PurchaseOrder?     @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  purchaseOrderItemId String?
+  purchaseOrderItem   PurchaseOrderItem? @relation(fields: [purchaseOrderItemId], references: [id], onDelete: SetNull)
+  unitCost            Decimal?           @db.Decimal(12,2)
+  receivedAt          DateTime?
+  notes               String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  usages              BatchUsage[]
+
+  @@unique([branchId, ingredientId, batchCode])
+  @@index([branchId, expiryDate])
+  @@index([ingredientId, expiryDate])
+  @@index([supplierId])
+  @@index([purchaseOrderId])
+}
+
+/// Immutable ledger of quantity removed from an ingredient batch.
+model BatchUsage {
+  id        String          @id @default(cuid())
+  batchId   String
+  batch     IngredientBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  quantity  Decimal         @db.Decimal(12,3)
+  usageType String          @default("USAGE") // USAGE,WASTAGE,SPOILAGE
+  reason    String?
+  userId    String?
+  createdAt DateTime        @default(now())
+
+  @@index([batchId, createdAt])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?  @unique
+  email     String?
+  address   String?
+  birthday  DateTime?
+  loyaltyPoints Decimal @default(0) @db.Decimal(12,2)
+  orders    Order[]
+  feedback  Feedback[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  @@index([phone])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  customerId String?
+  customer  Customer? @relation(fields: [customerId], references: [id])
+  orderId   String?
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+}
+
+model Order {
+  id            String   @id @default(cuid())
+  orderNumber   String   @unique
+  branchId      String
+  branch        Branch   @relation(fields: [branchId], references: [id])
+  tableId       String?
+  table         DiningTable? @relation(fields: [tableId], references: [id])
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id])
+  type          String   @default("DINE_IN") // DINE_IN,TAKEAWAY,PICKUP,DELIVERY,COUNTER,ONLINE
+  status        String   @default("PENDING") // PENDING,ACCEPTED,PREPARING,READY,SERVED,COMPLETED,CANCELLED
+  subtotal      Decimal    @default(0) @db.Decimal(12,2)
+  discount      Decimal    @default(0) @db.Decimal(12,2)
+  tax           Decimal    @default(0) @db.Decimal(12,2)
+  serviceCharge Decimal    @default(0) @db.Decimal(12,2)
+  deliveryCharge Decimal   @default(0) @db.Decimal(12,2)
+  total         Decimal    @default(0) @db.Decimal(12,2)
+  notes         String?
+  createdById   String?
+  createdBy     User?    @relation("CreatedBy", fields: [createdById], references: [id])
+  items         OrderItem[]
+  payments      Payment[]
+  invoice       Invoice?
+  kitchenTickets KitchenTicket[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  deletedAt     DateTime?
+
+  @@index([branchId, createdAt])
+  @@index([status])
+  @@index([customerId])
+  @@index([tableId])
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId  String
+  menuItem    MenuItem @relation(fields: [menuItemId], references: [id])
+  variantName String?
+  quantity    Int
+  unitPrice   Decimal @db.Decimal(12,2)
+  discount    Decimal    @default(0) @db.Decimal(12,2)
+  tax         Decimal    @default(0) @db.Decimal(12,2)
+  total       Decimal @db.Decimal(12,2)
+  notes       String?
+  status      String   @default("PENDING") // PENDING,PREPARING,READY,SERVED
+  addons      OrderItemAddon[]
+}
+
+model OrderItemAddon {
+  id          String   @id @default(cuid())
+  orderItemId String
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  addonName   String
+  price       Decimal @db.Decimal(12,2)
+  quantity    Int      @default(1)
+}
+
+model KitchenTicket {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  station   String
+  status    String   @default("NEW") // NEW,ACCEPTED,PREPARING,READY,COMPLETED
+  priority  Int      @default(0)
+  startedAt DateTime?
+  readyAt   DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([status, station])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id])
+  method    String   // CASH,UPI,CARD,QR,ONLINE
+  amount    Decimal @db.Decimal(12,2)
+  reference String?
+  status    String   @default("SUCCESS")
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([method, createdAt])
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  orderId       String   @unique
+  order         Order    @relation(fields: [orderId], references: [id])
+  invoiceNumber String   @unique
+  cgst          Decimal    @default(0) @db.Decimal(12,2)
+  sgst          Decimal    @default(0) @db.Decimal(12,2)
+  igst          Decimal    @default(0) @db.Decimal(12,2)
+  subtotal      Decimal @db.Decimal(12,2)
+  total         Decimal @db.Decimal(12,2)
+  pdfUrl        String?
+  createdAt     DateTime @default(now())
+}
+
+model TaxConfig {
+  id        String   @id @default(cuid())
+  name      String
+  cgst      Decimal    @default(0) @db.Decimal(12,2)
+  sgst      Decimal    @default(0) @db.Decimal(12,2)
+  igst      Decimal    @default(0) @db.Decimal(12,2)
+  serviceCharge Decimal @default(0) @db.Decimal(12,2)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Discount {
+  id        String   @id @default(cuid())
+  name      String
+  type      String   // PERCENT,FIXED
+  value     Decimal @db.Decimal(12,2)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Refund {
+  id        String   @id @default(cuid())
+  orderId   String
+  amount    Decimal @db.Decimal(12,2)
+  reason    String?
+  userId    String?
+  createdAt DateTime @default(now())
+}
+
+model Shift {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  branchId  String
+  branch    Branch   @relation(fields: [branchId], references: [id])
+  startTime DateTime @default(now())
+  endTime   DateTime?
+  openingCash Decimal  @default(0) @db.Decimal(12,2)
+  closingCash Decimal? @db.Decimal(12,2)
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  clockIn   DateTime @default(now())
+  clockOut  DateTime?
+  date      DateTime @default(now())
+}
+
+model Reservation {
+  id        String   @id @default(cuid())
+  tableId   String?
+  customerName String
+  phone     String?
+  partySize Int      @default(2)
+  time      DateTime
+  status    String   @default("BOOKED")
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@index([time, status])
+  @@index([tableId])
+}
+
+model LoyaltyTransaction {
+  id        String   @id @default(cuid())
+  customerId String
+  points    Decimal @db.Decimal(12,2)
+  type      String   // EARN,REDEEM
+  orderId   String?
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  before    String?
+  after     String?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}
+
+/// Persisted SHA-256 hash of an issued refresh JWT. A rotation creates a new
+/// row in the same family and revokes the previous one; reuse of a revoked
+/// token revokes the whole family (theft detection).
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jti        String    @unique
+  tokenHash  String    @unique
+  familyId   String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+/// Scope + key pair makes payment/order writes replay-safe. `response` stores
+/// the JSON returned by the first successful request so retries are identical.
+model IdempotencyKey {
+  id          String    @id @default(cuid())
+  scope       String
+  key         String
+  requestHash String
+  resourceId  String?
+  response    String?
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime?
+
+  @@unique([scope, key])
+  @@index([expiresAt])
+}
