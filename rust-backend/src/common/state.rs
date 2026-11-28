@@ -1,15 +1,18 @@
 use sqlx::PgPool;
 use std::sync::Arc;
+use tokio::sync::broadcast;
 
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
     pub jwt_secret: String,
+    pub tx: broadcast::Sender<String>,
 }
 
 impl AppState {
     pub fn new(pool: PgPool, jwt_secret: String) -> Self {
-        Self { pool, jwt_secret }
+        let (tx, _) = broadcast::channel(100);
+        Self { pool, jwt_secret, tx }
     }
 }
 

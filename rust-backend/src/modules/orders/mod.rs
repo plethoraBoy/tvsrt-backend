@@ -63,5 +63,6 @@ async fn create(State(state): State<Arc<AppState>>, Json(req): Json<CreateOrder>
         .bind(&ticket_id).bind(&order_id).execute(&mut *tx).await.map_err(AppError::Db)?;
 
     tx.commit().await.map_err(AppError::Db)?;
+    let _ = state.tx.send(format!("order:new:{}", order_id));
     Ok(Json(OrderDto { id: order_id, order_number, status: "PENDING".to_string(), total: grand.to_string() }))
 }
