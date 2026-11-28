@@ -5,14 +5,24 @@ mod errors;
 mod middleware;
 mod modules;
 
-use axum::{extract::State, middleware::from_fn, routing::get, Json, Router};
+use axum::{
+    extract::State,
+    http::{header, HeaderValue},
+    middleware::from_fn,
+    routing::get,
+    Json, Router,
+};
 use serde_json::json;
 use common::AppState;
-use middleware::auth_middleware;
+use middleware::{auth_middleware, auth_rate_limit, rate_limit};
+use tower_http::{
+    cors::{Any, CorsLayer},
+    set_header::SetResponseHeaderLayer,
+};
 use modules::{
     audit_logs, auth, automation, billing, branches, categories, customers, discounts, enterprise,
     floors, integrations, inventory, kitchen, kitchen_stations, kot, loyalty, menu, modifiers,
-    notifications, orders, page_access, payments, pos_drafts, products, recipes, reports,
+    orders, page_access, payments, pos_drafts, products, recipes, reports,
     reservations, roles, settings, subscriptions, suppliers, tables, taxes, users, variants, waste,
     websocket,
 };
@@ -80,7 +90,38 @@ async fn main() {
         .nest("/ws", websocket::router())
         .layer(from_fn(auth_middleware));
 
-    let app = public.merge(protected).with_state(state);
+    let origins: Vec<HeaderValue> = std::env::var("CORS_ORIGIN")
+        .unwrap_or_else(|_| "http://localhost:3000".to_string())
+        .split(',')
+        .filter_map(|o| HeaderValue::from_str(o.trim()).ok())
+        .collect();
+    let cors = CorsLayer::new()
+        .allow_origin(origins)
+        .allow_methods(Any)
+        .allow_headers(Any)
+        .allow_credentials(true);
+
+    let app = public
+        .layer(from_fn(auth_rate_limit))
+        .merge(protected.layer(from_fn(rate_limit)))
+        .layer(cors)
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_FRAME_OPTIONS,
+            HeaderValue::from_static("DENY"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static("max-age=31536000; includeSubDomains"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("default-src 'self'"),
+        ))
+        .with_state(state);
 
     let addr = SocketAddr::from(([0, 0, 0, 0], cfg.port));
     tracing::info!("listening on {}", addr);
