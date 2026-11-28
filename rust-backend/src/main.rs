@@ -5,7 +5,8 @@ mod errors;
 mod middleware;
 mod modules;
 
-use axum::{middleware::from_fn, routing::get, Router};
+use axum::{extract::State, middleware::from_fn, routing::get, Json, Router};
+use serde_json::json;
 use common::AppState;
 use middleware::auth_middleware;
 use modules::{
@@ -16,8 +17,14 @@ use modules::{
     websocket,
 };
 use std::net::SocketAddr;
+use sqlx::Executor;
 use std::sync::Arc;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+async fn health(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
+    let db_ok = sqlx::query("SELECT 1").execute(&state.pool).await.is_ok();
+    Json(json!({"status": if db_ok { "ok" } else { "degraded" }, "database": db_ok}))
+}
 
 #[tokio::main]
 async fn main() {
@@ -32,7 +39,7 @@ async fn main() {
     let state = Arc::new(AppState::new(pool, cfg.jwt_secret.clone()));
 
     let public = Router::new()
-        .route("/health", get(|| async { "ok" }))
+        .route("/health", get(health))
         .nest("/api/auth", auth::router());
 
     let protected = Router::new()
