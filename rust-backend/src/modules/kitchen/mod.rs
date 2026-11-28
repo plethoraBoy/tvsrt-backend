@@ -1,5 +1,4 @@
 use axum::{extract::{State, Path, Json}, routing::{get, patch}, Json as AxumJson, Router};
-use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use std::sync::Arc;

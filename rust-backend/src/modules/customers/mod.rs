@@ -1,4 +1,4 @@
-use axum::{extract::{State, Path, Json}, routing::{get, post, put}, Json as AxumJson, Router};
+use axum::{extract::{State, Path, Json}, routing::{get, put}, Json as AxumJson, Router};
 use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use std::sync::Arc;

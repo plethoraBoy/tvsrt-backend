@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 mod common;
 mod config;
 mod database;
@@ -27,7 +29,6 @@ use modules::{
     websocket,
 };
 use std::net::SocketAddr;
-use sqlx::Executor;
 use std::sync::Arc;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 

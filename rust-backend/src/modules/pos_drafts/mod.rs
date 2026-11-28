@@ -1,4 +1,4 @@
-use axum::{extract::{State, Path}, routing::{get, put, delete}, Json, Router};
+use axum::{extract::{State, Path}, routing::{get, delete}, Json, Router};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::Row;
