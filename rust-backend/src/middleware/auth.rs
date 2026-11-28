@@ -8,7 +8,7 @@ use jsonwebtoken::{decode, DecodingKey, Validation};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
-struct Claims { sub: String, exp: usize }
+struct Claims { sub: String, role_id: String, exp: usize }
 
 pub async fn auth_middleware(mut req: Request, next: Next) -> Result<Response, StatusCode> {
     let auth_header = req.headers().get(header::AUTHORIZATION).and_then(|h| h.to_str().ok()).unwrap_or("");
@@ -20,5 +20,6 @@ pub async fn auth_middleware(mut req: Request, next: Next) -> Result<Response, S
     let data = decode::<Claims>(token, &DecodingKey::from_secret(secret.as_bytes()), &Validation::default())
         .map_err(|_| StatusCode::UNAUTHORIZED)?;
     req.extensions_mut().insert(data.claims.sub);
+    req.extensions_mut().insert(data.claims.role_id);
     Ok(next.run(req).await)
 }
