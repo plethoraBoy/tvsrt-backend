@@ -77,7 +77,6 @@ async fn main() {
         .nest("/api/variants", variants::router())
         .nest("/api/kot", kot::router())
         .nest("/api/billing", billing::router())
-        .nest("/api/automation", automation::router())
         .nest("/ws", websocket::router())
         .layer(from_fn(auth_middleware));
 
