@@ -90,6 +90,17 @@ async fn create(State(state): State<Arc<AppState>>, headers: HeaderMap, Json(req
         sqlx::query("INSERT INTO \"OrderItem\" (id, orderId, menuItemId, quantity, unitPrice, total, status, createdAt, updatedAt) VALUES ($1,$2,$3,$4,$5,$6,'PENDING',NOW(),NOW())")
             .bind(&item_id).bind(&order_id).bind(&item.menu_item_id).bind(item.quantity).bind(price).bind(line_total)
             .execute(&mut *tx).await.map_err(AppError::Db)?;
+
+        // deduct recipe ingredients
+        let recipes = sqlx::query("SELECT ingredientId, quantity FROM \"RecipeItem\" ri JOIN \"Recipe\" r ON r.id = ri.recipeId WHERE r.menuItemId = $1")
+            .bind(&item.menu_item_id).fetch_all(&mut *tx).await.map_err(AppError::Db)?;
+        for recipe in recipes {
+            let ing_id: String = recipe.get("ingredientId");
+            let rqty: f64 = recipe.get("quantity");
+            let total_qty = rqty * item.quantity as f64;
+            sqlx::query("UPDATE \"Inventory\" SET quantity = quantity - $1, updatedAt = NOW() WHERE ingredientId = $2")
+                .bind(total_qty).bind(&ing_id).execute(&mut *tx).await.map_err(AppError::Db)?;
+        }
     }
 
     let ticket_id = Uuid::new_v4().to_string();
