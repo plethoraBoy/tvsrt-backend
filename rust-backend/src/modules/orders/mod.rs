@@ -1,4 +1,5 @@
-use axum::{extract::State, routing::{get, post}, Json, Router};
+use axum::{extract::{State, Json}, http::HeaderMap, routing::{get, post}, response::IntoResponse, Router};
+use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use std::sync::Arc;
@@ -7,13 +8,13 @@ use uuid::Uuid;
 use crate::common::AppState;
 use crate::errors::{AppError, Result};
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 struct CreateOrderItem { menu_item_id: String, quantity: i32 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 struct CreateOrder { branch_id: String, items: Vec<CreateOrderItem>, #[serde(rename = "type")] type_: Option<String> }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize, Clone)]
 struct OrderDto { id: String, order_number: String, status: String, total: String }
 
 pub fn router() -> Router<Arc<AppState>> { Router::new().route("/", get(list).post(create)) }
@@ -25,18 +26,37 @@ async fn list(State(state): State<Arc<AppState>>) -> Result<Json<Vec<OrderDto>>>
     Ok(Json(items))
 }
 
-async fn create(State(state): State<Arc<AppState>>, Json(req): Json<CreateOrder>) -> Result<Json<OrderDto>> {
+async fn create(State(state): State<Arc<AppState>>, headers: HeaderMap, Json(req): Json<CreateOrder>) -> Result<impl IntoResponse> {
+    let idem_key = headers.get("Idempotency-Key").and_then(|h| h.to_str().ok()).map(|s| s.to_string());
+
+    // Idempotency check
+    if let Some(key) = &idem_key {
+        let existing = sqlx::query("SELECT response, status FROM \"IdempotencyKey\" WHERE scope = 'orders.create' AND key = $1")
+            .bind(key).fetch_optional(&state.pool).await.map_err(AppError::Db)?;
+        if let Some(row) = existing {
+            let status: String = row.get("status");
+            if status == "COMPLETED" {
+                let resp: String = row.get("response");
+                return Ok((StatusCode::OK, Json(serde_json::from_str::<OrderDto>(&resp).unwrap_or(OrderDto { id: "".into(), order_number: "".into(), status: "PENDING".into(), total: "0".into() }))).into_response());
+            }
+            if status == "FAILED" {
+                return Err(AppError::BadRequest("Idempotency-Key request previously failed; retry with a new key".to_string()));
+            }
+        }
+        // claim
+        let payload_hash = format!("{:?}", req);
+        sqlx::query("INSERT INTO \"IdempotencyKey\" (scope, key, requestHash, status, expiresAt) VALUES ('orders.create', $1, $2, 'PENDING', NOW() + INTERVAL '24 hours') ON CONFLICT DO NOTHING")
+            .bind(key).bind(payload_hash).execute(&state.pool).await.map_err(AppError::Db)?;
+    }
+
     let mut tx = state.pool.begin().await.map_err(AppError::Db)?;
-    // generate order number
     let order_id = Uuid::new_v4().to_string();
     let order_number = format!("ORD-{}", Uuid::new_v4().simple());
 
-    // calculate total
     let mut total: f64 = 0.0;
     for item in &req.items {
         let price: f64 = sqlx::query_scalar("SELECT price::float8 FROM \"MenuItem\" WHERE id = $1 AND deletedAt IS NULL")
-            .bind(&item.menu_item_id)
-            .fetch_one(&mut *tx).await.map_err(AppError::Db)?;
+            .bind(&item.menu_item_id).fetch_one(&mut *tx).await.map_err(AppError::Db)?;
         total += price * item.quantity as f64;
     }
     let tax = total * 0.05;
@@ -57,12 +77,21 @@ async fn create(State(state): State<Arc<AppState>>, Json(req): Json<CreateOrder>
             .execute(&mut *tx).await.map_err(AppError::Db)?;
     }
 
-    // kitchen ticket
     let ticket_id = Uuid::new_v4().to_string();
     sqlx::query("INSERT INTO \"KitchenTicket\" (id, orderId, station, status, createdAt) VALUES ($1,$2,'MAIN','NEW',NOW())")
         .bind(&ticket_id).bind(&order_id).execute(&mut *tx).await.map_err(AppError::Db)?;
 
     tx.commit().await.map_err(AppError::Db)?;
+
+    let dto = OrderDto { id: order_id.clone(), order_number: order_number.clone(), status: "PENDING".to_string(), total: grand.to_string() };
+
+    // complete idempotency
+    if let Some(key) = &idem_key {
+        let resp_json = serde_json::to_string(&dto).unwrap_or_default();
+        sqlx::query("UPDATE \"IdempotencyKey\" SET status = 'COMPLETED', response = $1 WHERE scope = 'orders.create' AND key = $2")
+            .bind(&resp_json).bind(key).execute(&state.pool).await.map_err(AppError::Db)?;
+    }
+
     let _ = state.tx.send(format!("order:new:{}", order_id));
-    Ok(Json(OrderDto { id: order_id, order_number, status: "PENDING".to_string(), total: grand.to_string() }))
+    Ok((StatusCode::CREATED, Json(dto)).into_response())
 }
