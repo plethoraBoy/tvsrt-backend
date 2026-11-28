@@ -1,1 +1,0 @@
-{"$message_type":"unused_extern","lint_level":"force-warn","unused_extern_names":["anyhow","bcrypt","chrono","config","jsonwebtoken","redis","reqwest","serde","serde_json","sqlx","thiserror","tokio_test","tower","tower_http","utoipa","utoipa_swagger_ui","uuid","validator"]}
