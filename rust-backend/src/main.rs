@@ -1,3 +1,7 @@
+mod config;
+mod database;
+mod errors;
+
 use axum::{routing::get, Router};
 use std::net::SocketAddr;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
@@ -10,10 +14,14 @@ async fn main() {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    let app = Router::new().route("/health", get(|| async { "ok" }));
+    let cfg = config::Config::from_env();
+    let pool = database::create_pool(&cfg.database_url).await;
 
-    let port: u16 = std::env::var("PORT").unwrap_or_else(|_| "4000".to_string()).parse().unwrap_or(4000);
-    let addr = SocketAddr::from(([0, 0, 0, 0], port));
+    let app = Router::new()
+        .route("/health", get(|| async { "ok" }))
+        .with_state(pool);
+
+    let addr = SocketAddr::from(([0, 0, 0, 0], cfg.port));
     tracing::info!("listening on {}", addr);
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
     axum::serve(listener, app).await.unwrap();
