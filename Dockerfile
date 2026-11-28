@@ -1,0 +1,11 @@
+FROM rust:1.82-slim AS builder
+WORKDIR /app
+COPY rust-backend/ ./
+RUN cargo build --release
+
+FROM debian:bookworm-slim
+WORKDIR /app
+COPY --from=builder /app/target/release/rust-backend /app/rust-backend
+ENV PORT=4000
+EXPOSE 4000
+CMD ["/app/rust-backend"]
