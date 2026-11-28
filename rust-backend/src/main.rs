@@ -18,7 +18,7 @@ use serde_json::json;
 use common::AppState;
 use middleware::{auth_middleware, auth_rate_limit, rate_limit};
 use tower_http::{
-    cors::{Any, CorsLayer},
+    cors::CorsLayer,
     set_header::SetResponseHeaderLayer,
 };
 use modules::{
@@ -96,10 +96,17 @@ async fn main() {
         .split(',')
         .filter_map(|o| HeaderValue::from_str(o.trim()).ok())
         .collect();
+    let allowed_headers = [
+        header::AUTHORIZATION,
+        header::CONTENT_TYPE,
+        header::ACCEPT,
+        header::ORIGIN,
+        header::HeaderName::from_static("idempotency-key"),
+    ];
     let cors = CorsLayer::new()
         .allow_origin(origins)
-        .allow_methods(Any)
-        .allow_headers(Any)
+        .allow_methods([axum::http::Method::GET, axum::http::Method::POST, axum::http::Method::PUT, axum::http::Method::PATCH, axum::http::Method::DELETE, axum::http::Method::OPTIONS])
+        .allow_headers(allowed_headers)
         .allow_credentials(true);
 
     let app = public
