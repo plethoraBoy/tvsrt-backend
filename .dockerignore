@@ -1,0 +1,10 @@
+node_modules
+rust-backend/target
+.git
+tests
+database
+prisma
+packages
+brand
+assets
+*.md
