@@ -2,14 +2,17 @@ mod common;
 mod config;
 mod database;
 mod errors;
+mod middleware;
 mod modules;
 
-use axum::{routing::get, Router};
+use axum::{middleware::from_fn, routing::get, Router};
 use common::AppState;
+use middleware::auth_middleware;
 use modules::{
-    audit_logs, auth, automation, branches, customers, enterprise, floors, integrations, inventory,
-    kitchen, kitchen_stations, loyalty, menu, orders, page_access, payments, pos_drafts, recipes,
-    reports, reservations, roles, settings, subscriptions, users, waste,
+    audit_logs, auth, automation, billing, branches, categories, customers, discounts, enterprise,
+    floors, integrations, inventory, kitchen, kitchen_stations, kot, loyalty, menu, modifiers,
+    notifications, orders, page_access, payments, pos_drafts, products, recipes, reports,
+    reservations, roles, settings, subscriptions, suppliers, tables, taxes, users, variants, waste,
 };
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -27,9 +30,11 @@ async fn main() {
     let pool = database::create_pool(&cfg.database_url).await;
     let state = Arc::new(AppState::new(pool, cfg.jwt_secret.clone()));
 
-    let app = Router::new()
+    let public = Router::new()
         .route("/health", get(|| async { "ok" }))
-        .nest("/api/auth", auth::router())
+        .nest("/api/auth", auth::router());
+
+    let protected = Router::new()
         .nest("/api/users", users::router())
         .nest("/api/roles", roles::router())
         .nest("/api/branches", branches::router())
@@ -54,7 +59,20 @@ async fn main() {
         .nest("/api/enterprise", enterprise::router())
         .nest("/api/subscriptions", subscriptions::router())
         .nest("/api/page-access", page_access::router())
-        .with_state(state);
+        .nest("/api/suppliers", suppliers::router())
+        .nest("/api/categories", categories::router())
+        .nest("/api/products", products::router())
+        .nest("/api/tables", tables::router())
+        .nest("/api/taxes", taxes::router())
+        .nest("/api/discounts", discounts::router())
+        .nest("/api/modifiers", modifiers::router())
+        .nest("/api/variants", variants::router())
+        .nest("/api/kot", kot::router())
+        .nest("/api/billing", billing::router())
+        .nest("/api/automation", automation::router())
+        .layer(from_fn(auth_middleware));
+
+    let app = public.merge(protected).with_state(state);
 
     let addr = SocketAddr::from(([0, 0, 0, 0], cfg.port));
     tracing::info!("listening on {}", addr);
