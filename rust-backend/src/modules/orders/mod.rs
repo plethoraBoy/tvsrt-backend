@@ -120,8 +120,26 @@ async fn update_status(State(state): State<Arc<AppState>>, Path(id): Path<String
 }
 
 async fn cancel(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Result<Json<OrderDto>> {
+    let mut tx = state.pool.begin().await.map_err(AppError::Db)?;
+    // reverse stock for recipe ingredients
+    let items = sqlx::query("SELECT menuItemId, quantity FROM \"OrderItem\" WHERE orderId = $1")
+        .bind(&id).fetch_all(&mut *tx).await.map_err(AppError::Db)?;
+    for item in items {
+        let menu_item_id: String = item.get("menuItemId");
+        let qty: i32 = item.get("quantity");
+        let recipes = sqlx::query("SELECT ingredientId, quantity FROM \"RecipeItem\" ri JOIN \"Recipe\" r ON r.id = ri.recipeId WHERE r.menuItemId = $1")
+            .bind(&menu_item_id).fetch_all(&mut *tx).await.map_err(AppError::Db)?;
+        for recipe in recipes {
+            let ing_id: String = recipe.get("ingredientId");
+            let rqty: f64 = recipe.get("quantity");
+            let total = rqty * qty as f64;
+            sqlx::query("UPDATE \"Inventory\" SET quantity = quantity + $1, updatedAt = NOW() WHERE ingredientId = $2")
+                .bind(total).bind(&ing_id).execute(&mut *tx).await.map_err(AppError::Db)?;
+        }
+    }
     sqlx::query("UPDATE \"Order\" SET status = 'CANCELLED', updatedAt = NOW() WHERE id = $1 AND deletedAt IS NULL")
-        .bind(&id).execute(&state.pool).await.map_err(AppError::Db)?;
+        .bind(&id).execute(&mut *tx).await.map_err(AppError::Db)?;
+    tx.commit().await.map_err(AppError::Db)?;
     let row = sqlx::query("SELECT id, orderNumber, status, total FROM \"Order\" WHERE id = $1")
         .bind(&id).fetch_one(&state.pool).await.map_err(AppError::Db)?;
     let _ = state.tx.send(format!("order:cancelled:{}", id));
