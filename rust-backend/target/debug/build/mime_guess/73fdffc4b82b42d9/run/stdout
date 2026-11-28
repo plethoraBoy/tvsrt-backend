@@ -1,0 +1,1 @@
+cargo:rustc-env=MIME_TYPES_GENERATED_PATH=F:\freelance projects\freelance projects\theskyview-git\tvsrt-backend\rust-backend\target\debug\build\mime_guess/73fdffc4b82b42d9\out\mime_types_generated.rs

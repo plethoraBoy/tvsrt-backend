@@ -1,0 +1,10 @@
+F:\freelance projects\freelance projects\theskyview-git\tvsrt-backend\rust-backend\target\debug\build\sha1/b23d952991f2eef4\out\sha1-b23d952991f2eef4.d: C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\lib.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress\soft.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress\x86.rs
+
+F:\freelance projects\freelance projects\theskyview-git\tvsrt-backend\rust-backend\target\debug\build\sha1/b23d952991f2eef4\out\libsha1-b23d952991f2eef4.rlib: C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\lib.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress\soft.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress\x86.rs
+
+F:\freelance projects\freelance projects\theskyview-git\tvsrt-backend\rust-backend\target\debug\build\sha1/b23d952991f2eef4\out\libsha1-b23d952991f2eef4.rmeta: C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\lib.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress\soft.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress\x86.rs
+
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\lib.rs:
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress.rs:
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress\soft.rs:
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sha1-0.10.7\src\compress\x86.rs:

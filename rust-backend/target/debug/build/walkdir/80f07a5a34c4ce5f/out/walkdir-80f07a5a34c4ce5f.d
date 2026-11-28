@@ -1,0 +1,10 @@
+F:\freelance projects\freelance projects\theskyview-git\tvsrt-backend\rust-backend\target\debug\build\walkdir/80f07a5a34c4ce5f\out\walkdir-80f07a5a34c4ce5f.d: C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\lib.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\dent.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\error.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\util.rs
+
+F:\freelance projects\freelance projects\theskyview-git\tvsrt-backend\rust-backend\target\debug\build\walkdir/80f07a5a34c4ce5f\out\libwalkdir-80f07a5a34c4ce5f.rlib: C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\lib.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\dent.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\error.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\util.rs
+
+F:\freelance projects\freelance projects\theskyview-git\tvsrt-backend\rust-backend\target\debug\build\walkdir/80f07a5a34c4ce5f\out\libwalkdir-80f07a5a34c4ce5f.rmeta: C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\lib.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\dent.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\error.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\util.rs
+
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\lib.rs:
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\dent.rs:
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\error.rs:
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\util.rs:

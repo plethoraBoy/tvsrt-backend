@@ -1,0 +1,80 @@
+warning: unused dependency `anyhow`
+  --> Cargo.toml:20:1
+   |
+20 | anyhow = "1"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `anyhow`
+warning: unused dependency `bcrypt`
+  --> Cargo.toml:22:1
+   |
+22 | bcrypt = "0.15"
+   | ^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `bcrypt`
+warning: unused dependency `config`
+  --> Cargo.toml:26:1
+   |
+26 | config = "0.14"
+   | ^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `config`
+warning: unused dependency `jsonwebtoken`
+  --> Cargo.toml:21:1
+   |
+21 | jsonwebtoken = "9"
+   | ^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `jsonwebtoken`
+warning: unused dependency `redis`
+  --> Cargo.toml:27:1
+   |
+27 | redis = { version = "0.25", features = ["tokio-comp"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `redis`
+warning: unused dependency `reqwest`
+  --> Cargo.toml:28:1
+   |
+28 | reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `reqwest`
+warning: unused dependency `sqlx`
+  --> Cargo.toml:11:1
+   |
+11 | sqlx = { version = "0.8", features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `sqlx`
+warning: unused dependency `tower`
+ --> Cargo.toml:9:1
+  |
+9 | tower = "0.4"
+  | ^^^^^^^^^^^^^
+  |
+help: consider removing the dependency on `tower`
+warning: unused dependency `tower-http`
+  --> Cargo.toml:10:1
+   |
+10 | tower-http = { version = "0.5", features = ["cors", "trace", "compression-gzip"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `tower-http`
+warning: unused dependency `utoipa-swagger-ui`
+  --> Cargo.toml:16:1
+   |
+16 | utoipa-swagger-ui = { version = "7", features = ["axum"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `utoipa-swagger-ui`
+warning: unused dependency `validator`
+  --> Cargo.toml:14:1
+   |
+14 | validator = { version = "0.18", features = ["derive"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `validator`
+warning: `rust-backend` (manifest) generated 11 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.55s

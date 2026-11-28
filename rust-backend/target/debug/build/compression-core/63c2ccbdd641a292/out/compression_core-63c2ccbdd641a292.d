@@ -1,0 +1,8 @@
+F:\freelance projects\freelance projects\theskyview-git\tvsrt-backend\rust-backend\target\debug\build\compression-core/63c2ccbdd641a292\out\compression_core-63c2ccbdd641a292.d: C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\lib.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\level.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\unshared.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\util.rs
+
+F:\freelance projects\freelance projects\theskyview-git\tvsrt-backend\rust-backend\target\debug\build\compression-core/63c2ccbdd641a292\out\libcompression_core-63c2ccbdd641a292.rmeta: C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\lib.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\level.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\unshared.rs C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\util.rs
+
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\lib.rs:
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\level.rs:
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\unshared.rs:
+C:\Users\Admin\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\compression-core-0.4.34\src\util.rs:
