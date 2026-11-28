@@ -32,5 +32,6 @@ async fn create(State(state): State<Arc<AppState>>, Json(req): Json<CreatePaymen
     sqlx::query("UPDATE \"Order\" SET status = 'COMPLETED', updatedAt = NOW() WHERE id = $1")
         .bind(&req.order_id).execute(&mut *tx).await.map_err(AppError::Db)?;
     tx.commit().await.map_err(AppError::Db)?;
+    let _ = state.tx.send(format!("payment:new:{}", id));
     Ok(Json(PaymentDto { id, order_id: req.order_id, method: req.method, amount: req.amount.to_string(), status: "SUCCESS".to_string() }))
 }
