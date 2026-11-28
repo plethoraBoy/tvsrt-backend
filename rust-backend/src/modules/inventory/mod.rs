@@ -34,5 +34,6 @@ async fn adjust(State(state): State<Arc<AppState>>, Json(req): Json<AdjustStock>
     tx.commit().await.map_err(AppError::Db)?;
     let new_qty: f64 = sqlx::query_scalar("SELECT quantity::float8 FROM \"Inventory\" WHERE branchId = $1 AND ingredientId = $2")
         .bind(&req.branch_id).bind(&req.ingredient_id).fetch_one(&state.pool).await.map_err(AppError::Db)?;
+    let _ = state.tx.send(format!("inventory:updated:{}", req.ingredient_id));
     Ok(Json(InventoryDto { ingredient_id: req.ingredient_id, quantity: new_qty }))
 }
