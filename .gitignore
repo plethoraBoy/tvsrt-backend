@@ -13,3 +13,4 @@ backups/
 *.db-wal
 *.db-shm
 *.tsbuildinfo
+rust-backend/target/
