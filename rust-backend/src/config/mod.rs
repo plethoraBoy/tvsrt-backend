@@ -8,8 +8,19 @@ pub struct Config {
 
 impl Config {
     pub fn from_env() -> Self {
+        let database_url = env::var("DATABASE_URL")
+            .or_else(|_| env::var("POSTGRES_URL"))
+            .or_else(|_| env::var("SUPABASE_URL"))
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .expect("DATABASE_URL (or POSTGRES_URL/SUPABASE_URL) must be set to a PostgreSQL connection string");
+
+        if !database_url.starts_with("postgres://") && !database_url.starts_with("postgresql://") {
+            panic!("DATABASE_URL must start with postgres:// or postgresql://");
+        }
+
         Self {
-            database_url: env::var("DATABASE_URL").expect("DATABASE_URL required"),
+            database_url,
             jwt_secret: env::var("JWT_SECRET").unwrap_or_else(|_| "dev-secret".to_string()),
             port: env::var("PORT").unwrap_or_else(|_| "4000".to_string()).parse().unwrap_or(4000),
         }
