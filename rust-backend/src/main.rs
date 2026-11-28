@@ -1,9 +1,18 @@
+mod common;
 mod config;
 mod database;
 mod errors;
+mod modules;
 
 use axum::{routing::get, Router};
+use common::AppState;
+use modules::{
+    audit_logs, auth, automation, branches, customers, enterprise, floors, integrations, inventory,
+    kitchen, kitchen_stations, loyalty, menu, orders, page_access, payments, pos_drafts, recipes,
+    reports, reservations, roles, settings, subscriptions, users, waste,
+};
 use std::net::SocketAddr;
+use std::sync::Arc;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 #[tokio::main]
@@ -16,10 +25,36 @@ async fn main() {
 
     let cfg = config::Config::from_env();
     let pool = database::create_pool(&cfg.database_url).await;
+    let state = Arc::new(AppState::new(pool, cfg.jwt_secret.clone()));
 
     let app = Router::new()
         .route("/health", get(|| async { "ok" }))
-        .with_state(pool);
+        .nest("/api/auth", auth::router())
+        .nest("/api/users", users::router())
+        .nest("/api/roles", roles::router())
+        .nest("/api/branches", branches::router())
+        .nest("/api/menu", menu::router())
+        .nest("/api/orders", orders::router())
+        .nest("/api/payments", payments::router())
+        .nest("/api/inventory", inventory::router())
+        .nest("/api/customers", customers::router())
+        .nest("/api/reports", reports::router())
+        .nest("/api/reservations", reservations::router())
+        .nest("/api/recipes", recipes::router())
+        .nest("/api/settings", settings::router())
+        .nest("/api/loyalty", loyalty::router())
+        .nest("/api/waste", waste::router())
+        .nest("/api/pos-drafts", pos_drafts::router())
+        .nest("/api/kitchen/stations", kitchen_stations::router())
+        .nest("/api/kitchen", kitchen::router())
+        .nest("/api/floors", floors::router())
+        .nest("/api/audit", audit_logs::router())
+        .nest("/api/integrations", integrations::router())
+        .nest("/api/automation", automation::router())
+        .nest("/api/enterprise", enterprise::router())
+        .nest("/api/subscriptions", subscriptions::router())
+        .nest("/api/page-access", page_access::router())
+        .with_state(state);
 
     let addr = SocketAddr::from(([0, 0, 0, 0], cfg.port));
     tracing::info!("listening on {}", addr);
