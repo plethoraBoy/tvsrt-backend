@@ -13,6 +13,7 @@ use modules::{
     floors, integrations, inventory, kitchen, kitchen_stations, kot, loyalty, menu, modifiers,
     notifications, orders, page_access, payments, pos_drafts, products, recipes, reports,
     reservations, roles, settings, subscriptions, suppliers, tables, taxes, users, variants, waste,
+    websocket,
 };
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -70,6 +71,7 @@ async fn main() {
         .nest("/api/kot", kot::router())
         .nest("/api/billing", billing::router())
         .nest("/api/automation", automation::router())
+        .nest("/ws", websocket::router())
         .layer(from_fn(auth_middleware));
 
     let app = public.merge(protected).with_state(state);
