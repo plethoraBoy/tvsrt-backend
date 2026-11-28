@@ -24,6 +24,7 @@ pub struct LoginResponse {
 struct Claims {
     sub: String,
     email: String,
+    role_id: String,
     exp: usize,
 }
 
@@ -53,7 +54,7 @@ async fn login(
     let role_id: String = row.get("roleId");
 
     let exp = (chrono::Utc::now() + chrono::Duration::hours(24)).timestamp() as usize;
-    let claims = Claims { sub: user_id.clone(), email: email.clone(), exp };
+    let claims = Claims { sub: user_id.clone(), email: email.clone(), role_id: role_id.clone(), exp };
     let token = encode(&Header::default(), &claims, &EncodingKey::from_secret(state.jwt_secret.as_bytes()))
         .map_err(|_| AppError::Internal)?;
 
