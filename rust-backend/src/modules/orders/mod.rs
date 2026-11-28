@@ -1,4 +1,4 @@
-use axum::{extract::{State, Json}, http::HeaderMap, routing::{get, post}, response::IntoResponse, Router};
+use axum::{extract::{Path, State, Json}, http::HeaderMap, routing::{get, post, patch}, response::IntoResponse, Router};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::Row;
@@ -17,7 +17,16 @@ struct CreateOrder { branch_id: String, items: Vec<CreateOrderItem>, #[serde(ren
 #[derive(Serialize, Deserialize, Clone)]
 struct OrderDto { id: String, order_number: String, status: String, total: String }
 
-pub fn router() -> Router<Arc<AppState>> { Router::new().route("/", get(list).post(create)) }
+#[derive(Deserialize)]
+struct StatusUpdate { status: String }
+
+pub fn router() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/", get(list).post(create))
+        .route("/:id", get(get_one))
+        .route("/:id/status", patch(update_status))
+        .route("/:id/cancel", post(cancel))
+}
 
 async fn list(State(state): State<Arc<AppState>>) -> Result<Json<Vec<OrderDto>>> {
     let rows = sqlx::query("SELECT id, orderNumber, status, total FROM \"Order\" WHERE deletedAt IS NULL ORDER BY createdAt DESC LIMIT 100")
@@ -26,10 +35,15 @@ async fn list(State(state): State<Arc<AppState>>) -> Result<Json<Vec<OrderDto>>>
     Ok(Json(items))
 }
 
+async fn get_one(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Result<Json<OrderDto>> {
+    let row = sqlx::query("SELECT id, orderNumber, status, total FROM \"Order\" WHERE id = $1 AND deletedAt IS NULL")
+        .bind(&id).fetch_one(&state.pool).await.map_err(AppError::Db)?;
+    Ok(Json(OrderDto { id: row.get("id"), order_number: row.get("orderNumber"), status: row.get("status"), total: row.get("total") }))
+}
+
 async fn create(State(state): State<Arc<AppState>>, headers: HeaderMap, Json(req): Json<CreateOrder>) -> Result<impl IntoResponse> {
     let idem_key = headers.get("Idempotency-Key").and_then(|h| h.to_str().ok()).map(|s| s.to_string());
 
-    // Idempotency check
     if let Some(key) = &idem_key {
         let existing = sqlx::query("SELECT response, status FROM \"IdempotencyKey\" WHERE scope = 'orders.create' AND key = $1")
             .bind(key).fetch_optional(&state.pool).await.map_err(AppError::Db)?;
@@ -37,13 +51,14 @@ async fn create(State(state): State<Arc<AppState>>, headers: HeaderMap, Json(req
             let status: String = row.get("status");
             if status == "COMPLETED" {
                 let resp: String = row.get("response");
-                return Ok((StatusCode::OK, Json(serde_json::from_str::<OrderDto>(&resp).unwrap_or(OrderDto { id: "".into(), order_number: "".into(), status: "PENDING".into(), total: "0".into() }))).into_response());
+                if let Ok(dto) = serde_json::from_str::<OrderDto>(&resp) {
+                    return Ok((StatusCode::OK, Json(dto)).into_response());
+                }
             }
             if status == "FAILED" {
                 return Err(AppError::BadRequest("Idempotency-Key request previously failed; retry with a new key".to_string()));
             }
         }
-        // claim
         let payload_hash = format!("{:?}", req);
         sqlx::query("INSERT INTO \"IdempotencyKey\" (scope, key, requestHash, status, expiresAt) VALUES ('orders.create', $1, $2, 'PENDING', NOW() + INTERVAL '24 hours') ON CONFLICT DO NOTHING")
             .bind(key).bind(payload_hash).execute(&state.pool).await.map_err(AppError::Db)?;
@@ -85,7 +100,6 @@ async fn create(State(state): State<Arc<AppState>>, headers: HeaderMap, Json(req
 
     let dto = OrderDto { id: order_id.clone(), order_number: order_number.clone(), status: "PENDING".to_string(), total: grand.to_string() };
 
-    // complete idempotency
     if let Some(key) = &idem_key {
         let resp_json = serde_json::to_string(&dto).unwrap_or_default();
         sqlx::query("UPDATE \"IdempotencyKey\" SET status = 'COMPLETED', response = $1 WHERE scope = 'orders.create' AND key = $2")
@@ -94,4 +108,22 @@ async fn create(State(state): State<Arc<AppState>>, headers: HeaderMap, Json(req
 
     let _ = state.tx.send(format!("order:new:{}", order_id));
     Ok((StatusCode::CREATED, Json(dto)).into_response())
+}
+
+async fn update_status(State(state): State<Arc<AppState>>, Path(id): Path<String>, Json(req): Json<StatusUpdate>) -> Result<Json<OrderDto>> {
+    sqlx::query("UPDATE \"Order\" SET status = $1, updatedAt = NOW() WHERE id = $2 AND deletedAt IS NULL")
+        .bind(&req.status).bind(&id).execute(&state.pool).await.map_err(AppError::Db)?;
+    let row = sqlx::query("SELECT id, orderNumber, status, total FROM \"Order\" WHERE id = $1")
+        .bind(&id).fetch_one(&state.pool).await.map_err(AppError::Db)?;
+    let _ = state.tx.send(format!("order:updated:{}", id));
+    Ok(Json(OrderDto { id: row.get("id"), order_number: row.get("orderNumber"), status: row.get("status"), total: row.get("total") }))
+}
+
+async fn cancel(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Result<Json<OrderDto>> {
+    sqlx::query("UPDATE \"Order\" SET status = 'CANCELLED', updatedAt = NOW() WHERE id = $1 AND deletedAt IS NULL")
+        .bind(&id).execute(&state.pool).await.map_err(AppError::Db)?;
+    let row = sqlx::query("SELECT id, orderNumber, status, total FROM \"Order\" WHERE id = $1")
+        .bind(&id).fetch_one(&state.pool).await.map_err(AppError::Db)?;
+    let _ = state.tx.send(format!("order:cancelled:{}", id));
+    Ok(Json(OrderDto { id: row.get("id"), order_number: row.get("orderNumber"), status: row.get("status"), total: row.get("total") }))
 }
