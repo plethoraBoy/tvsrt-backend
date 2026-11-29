@@ -12,7 +12,7 @@
 | Inventory | 8007 | VERIFIED | inventory/ingredients/alerts 200, adjust 200, set 200, supplier create/delete 201/204, purchase-orders and waste 200/201 via gateway; temp rows cleaned up |
 | Restaurant | 8008 | VERIFIED | restaurants/branches/floors/tables/settings list + floor/table create/update/delete via gateway; temp rows cleaned up |
 | Customers | 8009 | VERIFIED | customer CRUD, loyalty, loyalty-config, discounts CRUD via gateway; temp rows cleaned up |
-| Reporting | 8010 | NOT STARTED | still monolith |
+| Reporting | 8010 | VERIFIED | dashboard/sales/sales-paged/summary/inventory/staff/analytics/reorder-alerts all 200 with real DB aggregates via gateway |
 | Notifications | 8011 | NOT STARTED | still monolith |
 | Platform | 8012 | NOT STARTED | still monolith |
 | Frontend gateway integration | — | VERIFIED (partial) | web typecheck + build pass; Axios client uses `NEXT_PUBLIC_API_BASE_URL`; not every page browser-tested |

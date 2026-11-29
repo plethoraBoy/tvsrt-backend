@@ -1947,6 +1947,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "skyview-reporting-service"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "serde",
+ "serde_json",
+ "skyview-common",
+ "skyview-observability",
+ "sqlx",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "skyview-restaurant-service"
 version = "0.1.0"
 dependencies = [
