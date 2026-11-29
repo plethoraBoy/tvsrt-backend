@@ -13,8 +13,8 @@
 | Restaurant | 8008 | VERIFIED | restaurants/branches/floors/tables/settings list + floor/table create/update/delete via gateway; temp rows cleaned up |
 | Customers | 8009 | VERIFIED | customer CRUD, loyalty, loyalty-config, discounts CRUD via gateway; temp rows cleaned up |
 | Reporting | 8010 | VERIFIED | dashboard/sales/sales-paged/summary/inventory/staff/analytics/reorder-alerts all 200 with real DB aggregates via gateway |
-| Notifications | 8011 | NOT STARTED | still monolith |
-| Platform | 8012 | NOT STARTED | still monolith |
+| Notifications | 8011 | VERIFIED | notification create/list/read + integration status/logs 201/200 via gateway; additive Notification table migration applied; temp row cleaned up |
+| Platform | 8012 | VERIFIED | audit, page-access matrix, plans, tenants, subscriptions, enterprise, automation all 200 via gateway |
 | Frontend gateway integration | — | VERIFIED (partial) | web typecheck + build pass; Axios client uses `NEXT_PUBLIC_API_BASE_URL`; not every page browser-tested |
 | Monolith fallback removal | — | NOT STARTED | `LEGACY_BACKEND_URL` / `EXTRACTED_SERVICES` still active |
 | Transactional outbox / events | — | NOT STARTED | none |

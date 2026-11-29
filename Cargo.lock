@@ -1907,6 +1907,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "skyview-notifications-service"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "serde",
+ "serde_json",
+ "skyview-common",
+ "skyview-observability",
+ "sqlx",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "skyview-observability"
 version = "0.1.0"
 dependencies = [
@@ -1932,6 +1948,22 @@ dependencies = [
 
 [[package]]
 name = "skyview-payments-service"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "serde",
+ "serde_json",
+ "skyview-common",
+ "skyview-observability",
+ "sqlx",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "skyview-platform-service"
 version = "0.1.0"
 dependencies = [
  "axum",

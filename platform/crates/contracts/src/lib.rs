@@ -28,7 +28,7 @@ pub const SERVICE_ROUTES: &[ServiceRoute] = &[
     },
     ServiceRoute {
         prefix: "/api/v1/page-access",
-        service: "identity",
+        service: "platform",
     },
     ServiceRoute {
         prefix: "/api/v1/orders",
@@ -157,6 +157,14 @@ pub const SERVICE_ROUTES: &[ServiceRoute] = &[
     ServiceRoute {
         prefix: "/api/v1/reports",
         service: "reporting",
+    },
+    ServiceRoute {
+        prefix: "/api/v1/integrations/status",
+        service: "notifications",
+    },
+    ServiceRoute {
+        prefix: "/api/v1/integrations/logs",
+        service: "notifications",
     },
     ServiceRoute {
         prefix: "/api/v1/notifications",

@@ -18,6 +18,8 @@ members = [
     "platform/services/restaurant",
     "platform/services/customers",
     "platform/services/reporting",
+    "platform/services/notifications",
+    "platform/services/platform",
 ]
 exclude = ["rust-backend"]
 
