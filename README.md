@@ -37,3 +37,33 @@ cd rust-backend && cargo build --release
 ```bash
 cd rust-backend && cargo test
 ```
+
+## Microservices migration workspace
+
+The repository root is now a Cargo workspace. The legacy monolith in
+`rust-backend/` is excluded from it and remains the compatibility backend.
+
+```bash
+# Build every gateway/service independently
+cargo build --workspace --release
+cargo build -p skyview-api-gateway --release
+cargo build -p skyview-catalog-service --release
+
+# Test the workspace
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+Run the gateway and the first extracted service:
+
+```bash
+DATABASE_URL=postgresql://... SERVICE_CATALOG_URL=http://127.0.0.1:8003 \
+  LEGACY_BACKEND_URL=http://127.0.0.1:4000 JWT_SECRET=... PORT=8000 \
+  cargo run -p skyview-api-gateway
+
+DATABASE_URL=postgresql://... PORT=8003 cargo run -p skyview-catalog-service
+```
+
+Gateway routes `/api/v1/*` to services and forwards legacy `/api/*` to
+`LEGACY_BACKEND_URL`. See `docs/microservices/` for architecture, service mapping,
+deployment and rollback instructions.

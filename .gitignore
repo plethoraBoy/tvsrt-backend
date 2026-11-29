@@ -14,3 +14,5 @@ backups/
 *.db-shm
 *.tsbuildinfo
 rust-backend/target/
+
+target/

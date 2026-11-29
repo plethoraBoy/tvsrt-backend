@@ -1,0 +1,6 @@
+[package]
+name = "skyview-config"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]

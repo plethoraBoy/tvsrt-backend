@@ -139,7 +139,7 @@ async fn create(
                 ));
             }
         }
-        sqlx::query("INSERT INTO \"IdempotencyKey\" (id, scope, key, requestHash, status, expiresAt) VALUES ($1, 'payments.record', $2, $3, 'PENDING', NOW() + INTERVAL '24 hours') ON CONFLICT DO NOTHING")
+        sqlx::query("INSERT INTO \"IdempotencyKey\" (id, scope, key, \"requestHash\", status, \"expiresAt\") VALUES ($1, 'payments.record', $2, $3, 'PENDING', NOW() + INTERVAL '24 hours') ON CONFLICT DO NOTHING")
             .bind(Uuid::new_v4().to_string()).bind(key).bind(&payload_hash).execute(&state.pool).await.map_err(AppError::Db)?;
     }
 
