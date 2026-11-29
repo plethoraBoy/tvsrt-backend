@@ -99,6 +99,10 @@ pub const SERVICE_ROUTES: &[ServiceRoute] = &[
         service: "billing",
     },
     ServiceRoute {
+        prefix: "/api/v1/ingredients",
+        service: "inventory",
+    },
+    ServiceRoute {
         prefix: "/api/v1/inventory",
         service: "inventory",
     },

@@ -42,7 +42,9 @@ impl Config {
         }
         Self {
             extracted_services: env::var("EXTRACTED_SERVICES")
-                .unwrap_or_else(|_| "catalog,identity,orders,kitchen,payments,billing".to_string())
+                .unwrap_or_else(|_| {
+                    "catalog,identity,orders,kitchen,payments,billing,inventory".to_string()
+                })
                 .split(',')
                 .map(str::trim)
                 .filter(|value| !value.is_empty())
