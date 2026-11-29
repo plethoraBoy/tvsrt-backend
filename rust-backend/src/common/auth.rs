@@ -40,6 +40,8 @@ impl Claims {
 pub struct CurrentUser(pub String);
 #[derive(Clone)]
 pub struct CurrentRole(pub String);
+#[derive(Clone)]
+pub struct CurrentRoleName(pub String);
 
 pub fn current_user_id(req: &Request) -> Option<String> {
     req.extensions().get::<CurrentUser>().map(|value| value.0.clone())
