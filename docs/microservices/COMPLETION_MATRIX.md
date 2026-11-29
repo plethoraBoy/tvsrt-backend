@@ -6,7 +6,7 @@
 | Identity | 8001 | VERIFIED | login invalid 401, `/me`, users, roles, permissions 200 via gateway |
 | Orders | 8002 | VERIFIED | list 200, create 201, get 200, status 200, splits 200, settle 200, cancel 200 through gateway; temp order cleaned up |
 | Catalog | 8003 | VERIFIED | category/menu-item read 200, category POST 201 via gateway; temp row cleaned up |
-| Kitchen & KOT | 8004 | NOT STARTED | still monolith |
+| Kitchen & KOT | 8004 | VERIFIED | tickets list, KOT create, status PREPARING/COMPLETED, station CRUD via gateway; temp rows cleaned up |
 | Payments | 8005 | NOT STARTED | still monolith |
 | Billing | 8006 | NOT STARTED | still monolith |
 | Inventory | 8007 | NOT STARTED | still monolith |

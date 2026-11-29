@@ -25,9 +25,9 @@
 
 - Monolith removal: **NOT DONE**. Removing it now would break 10 unextracted domains.
 - Legacy fallback (`LEGACY_BACKEND_URL`, `EXTRACTED_SERVICES`): **still active**.
-- Orders service (:8002) is now implemented and verified; gateway routes v1
-  orders to it. Remaining 9 services (Kitchen, Payments, Billing, Inventory,
-  Restaurant, Customers, Reporting, Notifications, Platform): **NOT_STARTED**.
+- Orders (:8002) and Kitchen/KOT (:8004) are implemented and verified; gateway
+  routes their v1 paths to them. Remaining 8 services (Payments, Billing,
+  Inventory, Restaurant, Customers, Reporting, Notifications, Platform): **NOT_STARTED**.
 - Catalog domain completion (variants, modifiers, recipes, availability, pricing): partial.
 - Identity page_access CRUD, role/user CRUD beyond list: NOT_STARTED.
 - Transactional outbox and events: NOT_STARTED.
