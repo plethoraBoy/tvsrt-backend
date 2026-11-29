@@ -1,5 +1,6 @@
-use axum::{extract::Request, http::StatusCode, middleware::Next, response::{IntoResponse, Response}};
+use axum::{extract::{ConnectInfo, Request}, http::StatusCode, middleware::Next, response::{IntoResponse, Response}};
 use std::collections::HashMap;
+use std::net::SocketAddr;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
@@ -13,11 +14,20 @@ struct Counts {
 static COUNTS: LazyLock<Mutex<Counts>> = LazyLock::new(|| Mutex::new(Counts { hits: HashMap::new() }));
 
 fn client_ip(req: &Request) -> String {
-    req.headers()
+    if let Some(forwarded) = req
+        .headers()
         .get("x-forwarded-for")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("unknown")
-        .to_string()
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(',').next())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        return forwarded.to_string();
+    }
+    req.extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|info| info.0.ip().to_string())
+        .unwrap_or_else(|| "unknown".to_string())
 }
 
 fn check(key: String, max: usize) -> bool {
@@ -40,8 +50,29 @@ pub async fn rate_limit(req: Request, next: Next) -> Response {
 }
 
 pub async fn auth_rate_limit(req: Request, next: Next) -> Response {
+    if req.uri().path() == "/health" {
+        return next.run(req).await;
+    }
     if !check(format!("auth:{}", client_ip(&req)), 10) {
         return StatusCode::TOO_MANY_REQUESTS.into_response();
     }
     next.run(req).await
+}
+
+/// Structured failure log: method, path and status only. No headers, tokens or
+/// database details are ever written to the log.
+pub async fn request_log(req: Request, next: Next) -> Response {
+    let method = req.method().clone();
+    let path = req.uri().path().to_string();
+    let response = next.run(req).await;
+    let status = response.status();
+    if !status.is_success() {
+        tracing::warn!(
+            method = %method,
+            path = %path,
+            status = status.as_u16(),
+            "api request failed"
+        );
+    }
+    response
 }

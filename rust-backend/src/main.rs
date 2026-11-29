@@ -15,7 +15,9 @@ use axum::{
     Json, Router,
 };
 use common::{diagnostics, AppState};
-use middleware::{admin_write_guard, auditor_guard, auth_middleware, auth_rate_limit, rate_limit};
+use middleware::{
+    admin_write_guard, auditor_guard, auth_middleware, auth_rate_limit, rate_limit, request_log,
+};
 use modules::{
     audit_logs, auth, automation, branches, categories, customers, enterprise, floors, generic,
     integrations, inventory, invoices, kitchen, kitchen_stations, kot, loyalty, menu, modifiers,
@@ -146,6 +148,7 @@ async fn main() {
     let app = public
         .layer(from_fn(auth_rate_limit))
         .merge(protected.layer(from_fn(rate_limit)))
+        .layer(from_fn(request_log))
         .layer(cors)
         .layer(SetResponseHeaderLayer::overriding(
             header::X_CONTENT_TYPE_OPTIONS,
@@ -168,7 +171,7 @@ async fn main() {
     let addr = SocketAddr::from(([0, 0, 0, 0], cfg.port));
     tracing::info!("listening on {}", addr);
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
-    axum::serve(listener, app)
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
         .with_graceful_shutdown(shutdown_signal())
         .await
         .unwrap();
