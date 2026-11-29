@@ -10,6 +10,7 @@ use crate::errors::{AppError, Result};
 
 #[derive(Deserialize)]
 pub struct LoginRequest {
+    #[serde(alias = "identifier")]
     pub email: String,
     pub password: String,
 }
@@ -62,4 +63,21 @@ async fn login(
         access_token: token,
         user: serde_json::json!({"id": user_id, "email": email, "name": name, "roleId": role_id}),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LoginRequest;
+
+    #[test]
+    fn login_accepts_email_or_identifier() {
+        for body in [
+            r#"{"email":"admin@pos.com","password":"test-password"}"#,
+            r#"{"identifier":"admin@pos.com","password":"test-password"}"#,
+        ] {
+            let req: LoginRequest = serde_json::from_str(body).unwrap();
+            assert_eq!(req.email, "admin@pos.com");
+            assert_eq!(req.password, "test-password");
+        }
+    }
 }
