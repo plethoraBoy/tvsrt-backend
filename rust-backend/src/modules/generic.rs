@@ -145,7 +145,10 @@ fn resolve(segments: &[&str]) -> Option<Resource> {
         let parts: Vec<&str> = prefix.split('/').collect();
         if parts.len() <= segments.len() && parts.iter().zip(segments).all(|(a, b)| a == b) {
             let consumed = parts.len();
-            if best.as_ref().is_none_or(|current| consumed > current.consumed) {
+            if best
+                .as_ref()
+                .is_none_or(|current| consumed > current.consumed)
+            {
                 best = Some(Resource {
                     table,
                     id_column,
@@ -189,11 +192,7 @@ fn bind_value<'a>(
     }
 }
 
-async fn list(
-    state: &AppState,
-    resource: &Resource,
-    query: &[(String, String)],
-) -> Result<Value> {
+async fn list(state: &AppState, resource: &Resource, query: &[(String, String)]) -> Result<Value> {
     let columns = column_types(&state.pool, resource.table).await?;
     let names: Vec<&str> = columns.iter().map(|(name, _)| name.as_str()).collect();
     let mut conditions = Vec::new();
@@ -205,9 +204,10 @@ async fn list(
     }
     for (key, value) in query {
         let column = match key.as_str() {
-            "branchId" | "status" | "ingredientId" | "customerId" | "supplierId"
-            | "tableId" | "userId" | "roleId" | "menuItemId" | "floorId" | "key"
-            | "entity" | "provider" => key.as_str(),
+            "branchId" | "status" | "ingredientId" | "customerId" | "supplierId" | "tableId"
+            | "userId" | "roleId" | "menuItemId" | "floorId" | "key" | "entity" | "provider" => {
+                key.as_str()
+            }
             "from" if names.contains(&"createdAt") => "createdAt",
             "to" if names.contains(&"createdAt") => "createdAt",
             _ => "",
@@ -251,7 +251,10 @@ async fn list(
     for value in values {
         statement = statement.bind(value);
     }
-    let rows = statement.fetch_all(&state.pool).await.map_err(AppError::Db)?;
+    let rows = statement
+        .fetch_all(&state.pool)
+        .await
+        .map_err(AppError::Db)?;
     Ok(Value::Array(
         rows.into_iter()
             .map(|row| row.get::<Value, _>("value"))
@@ -329,7 +332,12 @@ async fn write(
         for timestamp in timestamps {
             statement = statement.bind(timestamp);
         }
-        Some(statement.fetch_one(&state.pool).await.map_err(AppError::Db)?)
+        Some(
+            statement
+                .fetch_one(&state.pool)
+                .await
+                .map_err(AppError::Db)?,
+        )
     } else {
         let id = id.ok_or(AppError::BadRequest("Missing id".to_string()))?;
         if pairs.is_empty() {
@@ -352,7 +360,10 @@ async fn write(
             statement = bind_value(statement, value, &types[key]);
         }
         statement = statement.bind(id.to_string());
-        statement.fetch_optional(&state.pool).await.map_err(AppError::Db)?
+        statement
+            .fetch_optional(&state.pool)
+            .await
+            .map_err(AppError::Db)?
     };
 
     result
@@ -389,6 +400,11 @@ async fn dispatch(state: &AppState, req: Request) -> Result<Value> {
     let resource = resolve(&segments[1..]).ok_or(AppError::NotFound)?;
     let rest = &segments[1 + resource.consumed..];
 
+    // Audit rows and permission definitions are server-owned, never client-writable.
+    if method != Method::GET && matches!(resource.table, "AuditLog" | "Permission") {
+        return Err(AppError::Forbidden);
+    }
+
     if method == Method::GET {
         if rest.is_empty() {
             return list(state, &resource, &query).await;
@@ -397,15 +413,24 @@ async fn dispatch(state: &AppState, req: Request) -> Result<Value> {
     }
 
     if method == Method::DELETE {
-        let id = rest.first().copied().ok_or(AppError::BadRequest("Missing id".to_string()))?;
+        let id = rest
+            .first()
+            .copied()
+            .ok_or(AppError::BadRequest("Missing id".to_string()))?;
         let sql = if column_types(&state.pool, resource.table)
             .await?
             .iter()
             .any(|(name, _)| name == "deletedAt")
         {
-            format!("UPDATE \"{}\" SET \"deletedAt\" = NOW() WHERE \"{}\" = $1", resource.table, resource.id_column)
+            format!(
+                "UPDATE \"{}\" SET \"deletedAt\" = NOW() WHERE \"{}\" = $1",
+                resource.table, resource.id_column
+            )
         } else {
-            format!("DELETE FROM \"{}\" WHERE \"{}\" = $1", resource.table, resource.id_column)
+            format!(
+                "DELETE FROM \"{}\" WHERE \"{}\" = $1",
+                resource.table, resource.id_column
+            )
         };
         sqlx::query(&sql)
             .bind(id)

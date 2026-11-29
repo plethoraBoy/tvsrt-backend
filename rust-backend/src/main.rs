@@ -14,22 +14,18 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use serde_json::json;
-use common::AppState;
-use middleware::{auth_middleware, auth_rate_limit, rate_limit};
-use tower_http::{
-    cors::CorsLayer,
-    set_header::SetResponseHeaderLayer,
-};
+use common::{diagnostics, AppState};
+use middleware::{admin_write_guard, auditor_guard, auth_middleware, auth_rate_limit, rate_limit};
 use modules::{
-    audit_logs, auth, automation, branches, categories, customers, enterprise, generic,
-    floors, integrations, inventory, kitchen, kitchen_stations, kot, loyalty, menu, modifiers,
-    orders, page_access, payments, recipes, reports,
-    reservations, roles, settings, subscriptions, suppliers, tables, users, variants, waste,
-    websocket,
+    audit_logs, auth, automation, branches, categories, customers, enterprise, floors, generic,
+    integrations, inventory, invoices, kitchen, kitchen_stations, kot, loyalty, menu, modifiers,
+    orders, page_access, payments, recipes, reports, reservations, roles, settings, subscriptions,
+    suppliers, tables, users, variants, waste, websocket,
 };
+use serde_json::json;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use tower_http::{cors::CorsLayer, set_header::SetResponseHeaderLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 async fn health(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
@@ -41,7 +37,9 @@ async fn health(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
 async fn main() {
     dotenvy::dotenv().ok();
     tracing_subscriber::registry()
-        .with(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
+        .with(
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+        )
         .with(tracing_subscriber::fmt::layer())
         .init();
 
@@ -62,14 +60,28 @@ async fn main() {
 
     let protected = Router::new()
         .route("/api/auth/me", get(auth::me))
-        .nest("/api/users", users::router())
-        .nest("/api/roles", roles::router())
-        .nest("/api/branches", branches::router())
+        .nest(
+            "/api/users",
+            users::router().layer(from_fn(admin_write_guard)),
+        )
+        .nest(
+            "/api/roles",
+            roles::router().layer(from_fn(admin_write_guard)),
+        )
+        .nest(
+            "/api/branches",
+            branches::router().layer(from_fn(admin_write_guard)),
+        )
         .nest("/api/menu", menu::router())
         .nest("/api/orders", orders::router())
         .nest("/api/payments", payments::router())
+        .nest("/api/invoices", invoices::router())
         .nest("/api/inventory", inventory::router())
-        .route("/api/ingredients/reorder/alerts", get(reports::reorder_alerts))
+        .nest("/api/ingredients/inventory", inventory::router())
+        .route(
+            "/api/ingredients/reorder/alerts",
+            get(reports::reorder_alerts),
+        )
         .nest("/api/customers", customers::router())
         .nest("/api/reports", reports::router())
         .nest("/api/reservations", reservations::router())
@@ -80,7 +92,14 @@ async fn main() {
         .nest("/api/kitchen/stations", kitchen_stations::router())
         .nest("/api/kitchen", kitchen::router())
         .nest("/api/floors", floors::router())
-        .nest("/api/audit", audit_logs::router())
+        .nest(
+            "/api/audit",
+            audit_logs::router().layer(from_fn(auditor_guard)),
+        )
+        .route(
+            "/api/system/diagnostics",
+            get(diagnostics::handler).layer(from_fn(auditor_guard)),
+        )
         .nest("/api/integrations", integrations::router())
         .nest("/api/automation", automation::router())
         .nest("/api/enterprise", enterprise::router())
@@ -110,7 +129,14 @@ async fn main() {
     ];
     let cors = CorsLayer::new()
         .allow_origin(origins)
-        .allow_methods([axum::http::Method::GET, axum::http::Method::POST, axum::http::Method::PUT, axum::http::Method::PATCH, axum::http::Method::DELETE, axum::http::Method::OPTIONS])
+        .allow_methods([
+            axum::http::Method::GET,
+            axum::http::Method::POST,
+            axum::http::Method::PUT,
+            axum::http::Method::PATCH,
+            axum::http::Method::DELETE,
+            axum::http::Method::OPTIONS,
+        ])
         .allow_headers(allowed_headers)
         .allow_credentials(true);
 
@@ -139,5 +165,13 @@ async fn main() {
     let addr = SocketAddr::from(([0, 0, 0, 0], cfg.port));
     tracing::info!("listening on {}", addr);
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
-    axum::serve(listener, app).await.unwrap();
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .unwrap();
+}
+
+async fn shutdown_signal() {
+    let _ = tokio::signal::ctrl_c().await;
+    tracing::info!("shutting down gracefully");
 }

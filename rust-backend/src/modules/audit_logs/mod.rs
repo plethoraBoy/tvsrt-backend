@@ -1,30 +1,76 @@
-use axum::{extract::State, routing::get, Json, Router};
-use serde::{Deserialize, Serialize};
+use axum::{
+    extract::{Query, State},
+    routing::get,
+    Json, Router,
+};
+use serde::Deserialize;
+use serde_json::Value;
 use sqlx::Row;
 use std::sync::Arc;
-use uuid::Uuid;
 
 use crate::common::AppState;
 use crate::errors::{AppError, Result};
 
-#[derive(Deserialize)]
-struct CreateAudit { action: String, entity: String }
-
-#[derive(Serialize)]
-struct AuditDto { id: String, action: String, entity: String }
-
-pub fn router() -> Router<Arc<AppState>> { Router::new().route("/", get(list).post(create)) }
-
-async fn list(State(state): State<Arc<AppState>>) -> Result<Json<Vec<AuditDto>>> {
-    let rows = sqlx::query("SELECT id, action, entity FROM \"AuditLog\" ORDER BY \"createdAt\" DESC LIMIT 100")
-        .fetch_all(&state.pool).await.map_err(AppError::Db)?;
-    let items = rows.into_iter().map(|r| AuditDto { id: r.get("id"), action: r.get("action"), entity: r.get("entity") }).collect();
-    Ok(Json(items))
+#[derive(Default, Deserialize)]
+struct AuditFilters {
+    #[serde(default)]
+    user_id: String,
+    #[serde(default)]
+    action: String,
+    #[serde(default)]
+    entity: String,
+    #[serde(default)]
+    search: String,
+    #[serde(default)]
+    from: String,
+    #[serde(default)]
+    to: String,
+    #[serde(default = "default_limit")]
+    limit: i64,
+    #[serde(default)]
+    offset: i64,
 }
 
-async fn create(State(state): State<Arc<AppState>>, Json(req): Json<CreateAudit>) -> Result<Json<AuditDto>> {
-    let id = Uuid::new_v4().to_string();
-    sqlx::query("INSERT INTO \"AuditLog\" (id, action, entity, \"createdAt\") VALUES ($1,$2,$3,NOW())")
-        .bind(&id).bind(&req.action).bind(&req.entity).execute(&state.pool).await.map_err(AppError::Db)?;
-    Ok(Json(AuditDto { id, action: req.action, entity: req.entity }))
+fn default_limit() -> i64 {
+    100
+}
+
+/// Audit rows are written only by trusted server handlers; clients can read them.
+pub fn router() -> Router<Arc<AppState>> {
+    Router::new().route("/", get(list))
+}
+
+async fn list(
+    State(state): State<Arc<AppState>>,
+    Query(filters): Query<AuditFilters>,
+) -> Result<Json<Vec<Value>>> {
+    let limit = filters.limit.clamp(1, 500);
+    let offset = filters.offset.max(0);
+    let rows = sqlx::query(
+        r#"SELECT json_build_object(
+                'id', id, 'userId', "userId", 'action', action, 'entity', entity,
+                'entityId', "entityId", 'details', details, 'createdAt', "createdAt"
+           ) AS value
+           FROM "AuditLog"
+           WHERE ($1 = '' OR "userId" = $1)
+             AND ($2 = '' OR action = $2)
+             AND ($3 = '' OR entity = $3)
+             AND ($4 = '' OR action ILIKE '%' || $4 || '%' OR entity ILIKE '%' || $4 || '%'
+                          OR COALESCE("entityId", '') ILIKE '%' || $4 || '%')
+             AND ($5 = '' OR "createdAt" >= $5::timestamp)
+             AND ($6 = '' OR "createdAt" <= $6::timestamp)
+           ORDER BY "createdAt" DESC, id DESC LIMIT $7 OFFSET $8"#,
+    )
+    .bind(&filters.user_id)
+    .bind(&filters.action)
+    .bind(&filters.entity)
+    .bind(&filters.search)
+    .bind(&filters.from)
+    .bind(&filters.to)
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(&state.pool)
+    .await
+    .map_err(AppError::Db)?;
+    Ok(Json(rows.into_iter().map(|row| row.get("value")).collect()))
 }

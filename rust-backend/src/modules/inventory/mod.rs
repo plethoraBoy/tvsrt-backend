@@ -10,7 +10,7 @@ use crate::errors::{AppError, Result};
 use crate::modules::reports;
 
 #[derive(Deserialize)]
-struct AdjustStock {
+pub struct AdjustStock {
     #[serde(alias = "ingredientId")]
     ingredient_id: String,
     #[serde(alias = "branchId")]
@@ -21,6 +21,8 @@ struct AdjustStock {
 pub fn router() -> Router<Arc<AppState>> {
     Router::new()
         .route("/", get(list).post(adjust))
+        .route("/adjust", axum::routing::post(adjust))
+        .route("/set", axum::routing::put(set_stock))
         .route("/reorder/alerts", get(reports::reorder_alerts))
 }
 
@@ -40,7 +42,7 @@ async fn list(State(state): State<Arc<AppState>>) -> Result<Json<serde_json::Val
     Ok(Json(serde_json::Value::Array(values)))
 }
 
-async fn adjust(
+pub async fn adjust(
     State(state): State<Arc<AppState>>,
     Json(req): Json<AdjustStock>,
 ) -> Result<Json<serde_json::Value>> {
@@ -76,6 +78,47 @@ async fn adjust(
     .fetch_one(&state.pool)
     .await
     .map_err(AppError::Db)?;
-    let _ = state.tx.send(format!("inventory:updated:{}", req.ingredient_id));
-    Ok(Json(json!({ "ingredientId": req.ingredient_id, "quantity": new_quantity })))
+    let _ = state
+        .tx
+        .send(format!("inventory:updated:{}", req.ingredient_id));
+    Ok(Json(
+        json!({ "ingredientId": req.ingredient_id, "quantity": new_quantity }),
+    ))
+}
+
+pub async fn set_stock(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<AdjustStock>,
+) -> Result<Json<serde_json::Value>> {
+    if req.quantity < 0.0 {
+        return Err(AppError::BadRequest(
+            "Stock quantity cannot be negative.".to_string(),
+        ));
+    }
+    let mut tx = state.pool.begin().await.map_err(AppError::Db)?;
+    sqlx::query(
+        r#"INSERT INTO "StockAdjustment" (id, "branchId", "ingredientId", type, quantity, "createdAt")
+           VALUES ($1,$2,$3,'SET',$4,NOW())"#,
+    )
+    .bind(Uuid::new_v4().to_string())
+    .bind(&req.branch_id)
+    .bind(&req.ingredient_id)
+    .bind(req.quantity)
+    .execute(&mut *tx)
+    .await
+    .map_err(AppError::Db)?;
+    sqlx::query(
+        r#"UPDATE "Inventory" SET quantity = $1, "updatedAt" = NOW()
+           WHERE "branchId" = $2 AND "ingredientId" = $3"#,
+    )
+    .bind(req.quantity)
+    .bind(&req.branch_id)
+    .bind(&req.ingredient_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(AppError::Db)?;
+    tx.commit().await.map_err(AppError::Db)?;
+    Ok(Json(
+        json!({ "ingredientId": req.ingredient_id, "quantity": req.quantity }),
+    ))
 }

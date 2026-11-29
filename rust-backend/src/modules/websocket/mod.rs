@@ -1,5 +1,8 @@
 use axum::{
-    extract::{ws::{Message, WebSocket, WebSocketUpgrade}, State},
+    extract::{
+        ws::{Message, WebSocket, WebSocketUpgrade},
+        State,
+    },
     response::IntoResponse,
     routing::get,
     Router,
@@ -9,7 +12,7 @@ use std::sync::Arc;
 use crate::common::AppState;
 
 pub fn router() -> Router<Arc<AppState>> {
-    Router::new().route("/ws", get(ws_handler))
+    Router::new().route("/", get(ws_handler))
 }
 
 async fn ws_handler(ws: WebSocketUpgrade, State(state): State<Arc<AppState>>) -> impl IntoResponse {

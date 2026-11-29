@@ -106,7 +106,7 @@ INSERT INTO "Role" ("id", "name", "description", "updatedAt") VALUES
     ('role-kitchen', 'Kitchen Staff', 'Kitchen Staff', CURRENT_TIMESTAMP),
     ('role-inventory', 'Inventory Manager', 'Inventory Manager', CURRENT_TIMESTAMP),
     ('role-accountant', 'Accountant', 'Accountant', CURRENT_TIMESTAMP)
-ON CONFLICT ("id") DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 INSERT INTO "Permission" ("id", "key", "label")
 SELECT 'perm-' || key, key, key
@@ -145,11 +145,11 @@ ON CONFLICT ("roleId", "permissionId") DO NOTHING;
 
 INSERT INTO "Restaurant" ("id", "name", "address", "phone", "gstin", "updatedAt")
 VALUES ('restaurant-skyview', 'The Skyview Rooftop', 'Chennai, India', '9876543210', '33ABCDE1234F1Z5', CURRENT_TIMESTAMP)
-ON CONFLICT ("id") DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 INSERT INTO "Branch" ("id", "restaurantId", "name", "code", "updatedAt")
 VALUES ('branch-main', 'restaurant-skyview', 'Main Branch', 'MAIN', CURRENT_TIMESTAMP)
-ON CONFLICT ("id") DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- Dev-only demo account. ON CONFLICT keeps any existing password intact.
 INSERT INTO "User" ("id", "email", "name", "passwordHash", "roleId", "branchId", "updatedAt")
@@ -162,4 +162,4 @@ VALUES (
     'branch-main',
     CURRENT_TIMESTAMP
 )
-ON CONFLICT ("id") DO NOTHING;
+ON CONFLICT DO NOTHING;

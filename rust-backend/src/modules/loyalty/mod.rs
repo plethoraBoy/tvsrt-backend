@@ -7,8 +7,7 @@ use crate::common::AppState;
 use crate::errors::{AppError, Result};
 
 pub fn router() -> Router<Arc<AppState>> {
-    Router::new()
-        .route("/config", get(config).put(update))
+    Router::new().route("/config", get(config).put(update))
 }
 
 async fn config(State(state): State<Arc<AppState>>) -> Result<Json<Value>> {
@@ -29,16 +28,21 @@ async fn config(State(state): State<Arc<AppState>>) -> Result<Json<Value>> {
     })))
 }
 
-async fn update(State(state): State<Arc<AppState>>, Json(body): Json<Value>) -> Result<Json<Value>> {
+async fn update(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>> {
     let get_f64 = |key: &str| -> f64 {
-        body.get(key).and_then(Value::as_f64).unwrap_or_else(|| match key {
+        body.get(key).and_then(Value::as_f64).unwrap_or(match key {
             "earnRate" => 1.0,
             "redeemRate" => 1.0,
             _ => 0.0,
         })
     };
     let get_i32 = |key: &str, default: i32| -> i32 {
-        body.get(key).and_then(Value::as_i64).unwrap_or(default as i64) as i32
+        body.get(key)
+            .and_then(Value::as_i64)
+            .unwrap_or(default as i64) as i32
     };
     let active = body.get("active").and_then(Value::as_bool).unwrap_or(true);
     sqlx::query(

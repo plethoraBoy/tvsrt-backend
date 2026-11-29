@@ -1142,11 +1142,11 @@ CREATE INDEX IF NOT EXISTS "User_tenantId_idx" ON "User"("tenantId");
 -- Bootstrap a default tenant and Base plan so existing data remains usable.
 INSERT INTO "Tenant" ("id", "slug", "name", "status", "createdAt", "updatedAt")
 VALUES ('tenant_default', 'default', 'Default Restaurant', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-ON CONFLICT ("id") DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 INSERT INTO "Plan" ("id", "code", "name", "description", "priceMinor", "interval", "trialDays", "active", "createdAt", "updatedAt")
 VALUES ('plan_base', 'BASE', 'Base Plan', 'Core Restaurant Management', 1200000, 'MONTHLY', 0, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-ON CONFLICT ("id") DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 INSERT INTO "PlanFeature" ("id", "planId", "featureKey", "createdAt", "updatedAt")
 VALUES
@@ -1154,14 +1154,14 @@ VALUES
   ('pf_base_reports', 'plan_base', 'reports.view', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
   ('pf_base_inventory', 'plan_base', 'inventory.view', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
   ('pf_base_menu', 'plan_base', 'menu.view', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-ON CONFLICT ("id") DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 UPDATE "Restaurant" SET "tenantId" = 'tenant_default' WHERE "tenantId" IS NULL;
 UPDATE "User" SET "tenantId" = 'tenant_default' WHERE "tenantId" IS NULL;
 
 INSERT INTO "Subscription" ("id", "tenantId", "planId", "status", "currentPeriodStart", "createdAt", "updatedAt")
 VALUES ('subscription_default', 'tenant_default', 'plan_base', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-ON CONFLICT ("id") DO NOTHING;
+ON CONFLICT DO NOTHING;
 -- source: prisma/migrations/20261128010000_device_registry/migration.sql
 -- Registered devices for floor-staff restaurant LAN enforcement.
 

@@ -49,7 +49,10 @@ fn string_field(body: &Value, key: &str) -> Option<String> {
     body.get(key).and_then(Value::as_str).map(str::to_string)
 }
 
-async fn create(State(state): State<Arc<AppState>>, Json(body): Json<Value>) -> Result<Json<Value>> {
+async fn create(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>> {
     let id = Uuid::new_v4().to_string();
     let name = string_field(&body, "name").unwrap_or_default();
     let phone = string_field(&body, "phone");
@@ -112,9 +115,13 @@ async fn loyalty(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> Result<Json<Value>> {
-    let points = body.get("points").and_then(Value::as_i64).unwrap_or(0) as i32;
+    let points = body.get("points").and_then(Value::as_f64).unwrap_or(0.0);
     let kind = string_field(&body, "type").unwrap_or_else(|| "REDEEM".to_string());
-    let signed = if kind == "REDEEM" { -points.abs() } else { points.abs() };
+    let signed = if kind == "REDEEM" {
+        -points.abs()
+    } else {
+        points.abs()
+    };
     let mut tx = state.pool.begin().await.map_err(AppError::Db)?;
     sqlx::query(
         r#"INSERT INTO "LoyaltyTransaction" (id, "customerId", points, type)
@@ -142,5 +149,7 @@ async fn loyalty(
         .fetch_one(&state.pool)
         .await
         .map_err(AppError::Db)?;
-    Ok(Json(json!({ "loyaltyPoints": row.get::<i32, _>("loyaltyPoints") })))
+    Ok(Json(
+        json!({ "loyaltyPoints": row.get::<f64, _>("loyaltyPoints") }),
+    ))
 }

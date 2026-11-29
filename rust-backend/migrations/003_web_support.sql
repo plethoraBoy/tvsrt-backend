@@ -41,4 +41,4 @@ CREATE TABLE IF NOT EXISTS "LoyaltyConfig" (
 
 INSERT INTO "LoyaltyConfig" ("id")
 VALUES ('loyalty-default')
-ON CONFLICT ("id") DO NOTHING;
+ON CONFLICT DO NOTHING;
