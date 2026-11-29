@@ -13,6 +13,7 @@ members = [
     "platform/services/orders",
     "platform/services/kitchen",
     "platform/services/payments",
+    "platform/services/billing",
 ]
 exclude = ["rust-backend"]
 

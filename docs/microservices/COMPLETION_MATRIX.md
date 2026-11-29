@@ -8,7 +8,7 @@
 | Catalog | 8003 | VERIFIED | category/menu-item read 200, category POST 201 via gateway; temp row cleaned up |
 | Kitchen & KOT | 8004 | VERIFIED | tickets list, KOT create, status PREPARING/COMPLETED, station CRUD via gateway; temp rows cleaned up |
 | Payments | 8005 | VERIFIED | payment create 201, cached replay 200, by-order 200, refund 201, overpayment 400 via gateway; temp rows cleaned up |
-| Billing | 8006 | NOT STARTED | still monolith |
+| Billing | 8006 | VERIFIED | invoice create/list/by-order 201/200, receipt text 200, PDF 200, tax-configs 200 via gateway; temp rows cleaned up |
 | Inventory | 8007 | NOT STARTED | still monolith |
 | Restaurant | 8008 | NOT STARTED | still monolith |
 | Customers | 8009 | NOT STARTED | still monolith |

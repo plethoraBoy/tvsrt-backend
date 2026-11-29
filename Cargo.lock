@@ -1787,6 +1787,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "skyview-billing-service"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "serde",
+ "serde_json",
+ "skyview-common",
+ "skyview-observability",
+ "sqlx",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "skyview-catalog-service"
 version = "0.1.0"
 dependencies = [
