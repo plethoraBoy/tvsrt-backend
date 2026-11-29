@@ -9,6 +9,8 @@ members = [
     "platform/gateway",
     "platform/services/catalog",
     "platform/services/identity",
+    "platform/services/orders",
+    "platform/services/orders",
 ]
 exclude = ["rust-backend"]
 

@@ -1,0 +1,23 @@
+# Microservices completion matrix
+
+| Service / domain | Port | State | Evidence |
+|---|---|---|---|
+| API Gateway | 8000 | VERIFIED | `/health` 200, `/ready` 200, v1 routing + auth + fallback tested |
+| Identity | 8001 | VERIFIED | login invalid 401, `/me`, users, roles, permissions 200 via gateway |
+| Orders | 8002 | VERIFIED | list 200, create 201, get 200, status 200, splits 200, settle 200, cancel 200 through gateway; temp order cleaned up |
+| Catalog | 8003 | VERIFIED | category/menu-item read 200, category POST 201 via gateway; temp row cleaned up |
+| Kitchen & KOT | 8004 | NOT STARTED | still monolith |
+| Payments | 8005 | NOT STARTED | still monolith |
+| Billing | 8006 | NOT STARTED | still monolith |
+| Inventory | 8007 | NOT STARTED | still monolith |
+| Restaurant | 8008 | NOT STARTED | still monolith |
+| Customers | 8009 | NOT STARTED | still monolith |
+| Reporting | 8010 | NOT STARTED | still monolith |
+| Notifications | 8011 | NOT STARTED | still monolith |
+| Platform | 8012 | NOT STARTED | still monolith |
+| Frontend gateway integration | — | VERIFIED (partial) | web typecheck + build pass; Axios client uses `NEXT_PUBLIC_API_BASE_URL`; not every page browser-tested |
+| Monolith fallback removal | — | NOT STARTED | `LEGACY_BACKEND_URL` / `EXTRACTED_SERVICES` still active |
+| Transactional outbox / events | — | NOT STARTED | none |
+| Full E2E POS workflow | — | NOT RUN | requires all services |
+
+Only rows marked VERIFIED have executed evidence. "NOT STARTED" means no implementation was attempted in this execution.
