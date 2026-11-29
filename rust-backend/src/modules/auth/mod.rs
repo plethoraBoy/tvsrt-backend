@@ -19,8 +19,8 @@ const REFRESH_TTL: i64 = 7 * 24 * 60 * 60;
 
 #[derive(Deserialize)]
 pub struct LoginRequest {
-    #[serde(alias = "identifier")]
-    pub email: String,
+    #[serde(alias = "email")]
+    pub identifier: String,
     pub password: String,
 }
 
@@ -180,7 +180,7 @@ async fn login(
     State(state): State<Arc<AppState>>,
     Json(req): Json<LoginRequest>,
 ) -> Result<Json<LoginResponse>> {
-    let identifier = req.email.trim().to_string();
+    let identifier = req.identifier.trim().to_string();
     if identifier.is_empty() || req.password.len() < 8 {
         return Err(AppError::BadRequest(
             "The email or password is incorrect.".to_string(),
@@ -215,7 +215,7 @@ mod login_request_tests {
             r#"{"identifier":"admin@pos.com","password":"test-password"}"#,
         ] {
             let req: LoginRequest = serde_json::from_str(body).unwrap();
-            assert_eq!(req.email, "admin@pos.com");
+            assert_eq!(req.identifier, "admin@pos.com");
             assert_eq!(req.password, "test-password");
         }
     }

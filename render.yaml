@@ -1,0 +1,33 @@
+# Render blueprint for the Rust/Axum API.
+# Apply from the tvsrt-backend repo root: Render > New > Blueprint > this repo.
+# The old blueprint in tsvrt-website is stale (Node/bun commands, paths that no
+# longer exist) and must not be applied to this backend.
+previews:
+  generation: off
+
+services:
+  - type: web
+    name: skyview-all-api
+    runtime: docker
+    region: virginia
+    plan: 0.5c-512mb
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    branch: main
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_SERVICE
+        value: all
+      - key: DATABASE_PROVIDER
+        value: postgresql
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: CORS_ORIGIN
+        value: "https://tsvrt-web.vercel.app,http://127.0.0.1:3000"
+      - key: SWAGGER_ENABLED
+        value: "false"
