@@ -19,7 +19,8 @@ use middleware::{admin_write_guard, auditor_guard, auth_middleware, auth_rate_li
 use modules::{
     audit_logs, auth, automation, branches, categories, customers, enterprise, floors, generic,
     integrations, inventory, invoices, kitchen, kitchen_stations, kot, loyalty, menu, modifiers,
-    orders, page_access, payments, recipes, reports, reservations, roles, settings, subscriptions,
+    orders, page_access, payments, recipes, reports, reservations, roles, saas, settings,
+    subscriptions,
     suppliers, tables, users, variants, waste, websocket,
 };
 use serde_json::json;
@@ -104,6 +105,8 @@ async fn main() {
         .nest("/api/automation", automation::router())
         .nest("/api/enterprise", enterprise::router())
         .nest("/api/subscriptions", subscriptions::router())
+        .nest("/api/plans", saas::plans_router())
+        .nest("/api/tenants", saas::tenants_router())
         .nest("/api/page-access", page_access::router())
         .nest("/api/suppliers", suppliers::router())
         .nest("/api/categories", categories::router())

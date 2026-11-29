@@ -31,6 +31,7 @@ pub mod reports;
 pub mod reservations;
 pub mod restaurants;
 pub mod roles;
+pub mod saas;
 pub mod settings;
 pub mod subscriptions;
 pub mod suppliers;
