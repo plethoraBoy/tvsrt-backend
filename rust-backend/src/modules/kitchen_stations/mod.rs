@@ -9,7 +9,7 @@ use crate::common::AppState;
 use crate::errors::{AppError, Result};
 
 #[derive(Deserialize)]
-struct CreateStation { name: String }
+struct CreateStation { name: String, code: Option<String> }
 
 #[derive(Deserialize)]
 struct UpdateStation { name: Option<String> }
@@ -32,8 +32,11 @@ async fn list(State(state): State<Arc<AppState>>) -> Result<AxumJson<Vec<Station
 
 async fn create(State(state): State<Arc<AppState>>, Json(req): Json<CreateStation>) -> Result<AxumJson<StationDto>> {
     let id = Uuid::new_v4().to_string();
-    sqlx::query("INSERT INTO \"KitchenStation\" (id, name, \"createdAt\", \"updatedAt\") VALUES ($1,$2,NOW(),NOW())")
-        .bind(&id).bind(&req.name).execute(&state.pool).await.map_err(AppError::Db)?;
+    let code = req.code.as_deref().map(str::trim).filter(|value| !value.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("ST-{}", id[..8].to_ascii_uppercase()));
+    sqlx::query("INSERT INTO \"KitchenStation\" (id, name, code, \"createdAt\", \"updatedAt\") VALUES ($1,$2,$3,NOW(),NOW())")
+        .bind(&id).bind(&req.name).bind(&code).execute(&state.pool).await.map_err(AppError::Db)?;
     Ok(AxumJson(StationDto { id, name: req.name }))
 }
 

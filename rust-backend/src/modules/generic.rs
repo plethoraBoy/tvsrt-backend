@@ -372,8 +372,14 @@ async fn write(
 }
 
 pub async fn handle(State(state): State<Arc<AppState>>, req: Request) -> Response {
+    // Nested routers strip the /api prefix before their fallback sees the path.
+    let status = if req.method() == Method::POST {
+        StatusCode::CREATED
+    } else {
+        StatusCode::OK
+    };
     match dispatch(&state, req).await {
-        Ok(value) => (StatusCode::OK, axum::Json(value)).into_response(),
+        Ok(value) => (status, axum::Json(value)).into_response(),
         Err(error) => error.into_response(),
     }
 }
@@ -394,11 +400,14 @@ async fn dispatch(state: &AppState, req: Request) -> Result<Value> {
         })
         .unwrap_or_default();
     let segments: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
-    if segments.first().copied() != Some("api") {
-        return Err(AppError::NotFound);
-    }
-    let resource = resolve(&segments[1..]).ok_or(AppError::NotFound)?;
-    let rest = &segments[1 + resource.consumed..];
+    let resource_segments: &[&str] = if segments.first().copied() == Some("api") {
+        &segments[1..]
+    } else {
+        // Called as a fallback from a nested router such as /api/floors.
+        &segments[..]
+    };
+    let resource = resolve(resource_segments).ok_or(AppError::NotFound)?;
+    let rest = &resource_segments[resource.consumed..];
 
     // Audit rows and permission definitions are server-owned, never client-writable.
     if method != Method::GET && matches!(resource.table, "AuditLog" | "Permission") {

@@ -21,7 +21,7 @@ struct CustomerFilter {
 pub fn router() -> Router<Arc<AppState>> {
     Router::new()
         .route("/", get(list).post(create))
-        .route("/:id", axum::routing::put(update))
+        .route("/:id", axum::routing::put(update).delete(remove))
         .route("/feedback", axum::routing::post(feedback))
         .route("/:id/loyalty", axum::routing::post(loyalty))
 }
@@ -55,7 +55,23 @@ async fn create(
 ) -> Result<Json<Value>> {
     let id = Uuid::new_v4().to_string();
     let name = string_field(&body, "name").unwrap_or_default();
+    if name.trim().is_empty() {
+        return Err(AppError::BadRequest("Customer name is required.".to_string()));
+    }
     let phone = string_field(&body, "phone");
+    if let Some(value) = &phone {
+        let duplicate: bool =
+            sqlx::query_scalar(r#"SELECT EXISTS(SELECT 1 FROM "Customer" WHERE phone = $1)"#)
+                .bind(value)
+                .fetch_one(&state.pool)
+                .await
+                .map_err(AppError::Db)?;
+        if duplicate {
+            return Err(AppError::BadRequest(
+                "A customer with that phone already exists.".to_string(),
+            ));
+        }
+    }
     let email = string_field(&body, "email");
     sqlx::query(
         r#"INSERT INTO "Customer" (id, name, phone, email, "createdAt", "updatedAt")
@@ -152,4 +168,19 @@ async fn loyalty(
     Ok(Json(
         json!({ "loyaltyPoints": row.get::<f64, _>("loyaltyPoints") }),
     ))
+}
+
+async fn remove(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> Result<axum::http::StatusCode> {
+    let result = sqlx::query(r#"DELETE FROM "Customer" WHERE id = $1"#)
+        .bind(&id)
+        .execute(&state.pool)
+        .await
+        .map_err(AppError::Db)?;
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound);
+    }
+    Ok(axum::http::StatusCode::NO_CONTENT)
 }

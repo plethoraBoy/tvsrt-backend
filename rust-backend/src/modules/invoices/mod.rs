@@ -16,6 +16,7 @@ use crate::errors::{AppError, Result};
 
 pub fn router() -> Router<Arc<AppState>> {
     Router::new()
+        .route("/", get(list))
         .route("/order/:orderId", get(by_order))
         .route("/orders/:orderId", axum::routing::post(create))
         .route("/:id/receipt", get(receipt))
@@ -86,6 +87,19 @@ async fn invoice_json(pool: &sqlx::PgPool, id: &str) -> Result<Value> {
     .map_err(AppError::Db)?
     .ok_or(AppError::NotFound)?;
     Ok(row.get("value"))
+}
+
+async fn list(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Value>>> {
+    let rows = sqlx::query(
+        r#"SELECT COALESCE(json_agg(row_to_json(t)), '[]'::json) AS value FROM (
+               SELECT * FROM "Invoice" ORDER BY "createdAt" DESC LIMIT 100
+           ) t"#,
+    )
+    .fetch_one(&state.pool)
+    .await
+    .map_err(AppError::Db)?;
+    let value: Value = rows.get("value");
+    Ok(Json(value.as_array().cloned().unwrap_or_default()))
 }
 
 async fn by_order(
