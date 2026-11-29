@@ -1,20 +1,14 @@
 # Rust Axum Migration Status
 
 ## Completed
-- Cargo project scaffold
-- Axum HTTP server + `/health`
-- Tracing, dotenv, PORT config
-- MSVC toolchain + build verified
-
-## Next Phases
-- Config module (env validation)
-- Database pool (SQLx) + migrations
-- Auth (JWT, Argon2/bcrypt)
-- Core modules (users, roles, branches, menu, orders, payments, inventory)
-- WebSockets (Axum ws)
-- Idempotency + offline sync
-- Tests + Docker
+- Cargo project scaffold, Axum HTTP server, `/health`, tracing, dotenv, PORT config
+- SQLx/Postgres pool and full identity + restaurant schema (migrations under `migrations/`)
+- Auth: login, refresh rotation, logout revocation, `/me`, bcrypt, JWT access/refresh split
+- Core modules (users, roles, branches, menu, orders, payments, inventory) and a
+  validated fallback CRUD layer for the remaining REST endpoints
+- WebSockets, idempotency, CORS, rate limits, security headers
 
 ## Notes
-- NestJS backend remains primary until Rust parity is verified.
-- No production traffic should be switched until tests pass.
+- This repository is Rust-only: there is no Node/NestJS backend to keep in sync.
+- Run with `AUTO_MIGRATE=true` only against a local/dev database; it applies the
+  schema and seeds `admin@pos.com` / `password123`.

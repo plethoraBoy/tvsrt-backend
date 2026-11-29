@@ -32,13 +32,13 @@ async fn list(State(state): State<Arc<AppState>>) -> Result<AxumJson<Vec<BranchD
 
 async fn create(State(state): State<Arc<AppState>>, Json(req): Json<CreateBranch>) -> Result<AxumJson<BranchDto>> {
     let id = Uuid::new_v4().to_string();
-    sqlx::query("INSERT INTO \"Branch\" (id, name, code, createdAt, updatedAt) VALUES ($1,$2,$3,NOW(),NOW())")
+    sqlx::query("INSERT INTO \"Branch\" (id, name, code, \"createdAt\", \"updatedAt\") VALUES ($1,$2,$3,NOW(),NOW())")
         .bind(&id).bind(&req.name).bind(&req.code).execute(&state.pool).await.map_err(AppError::Db)?;
     Ok(AxumJson(BranchDto { id, name: req.name, code: req.code }))
 }
 
 async fn update(State(state): State<Arc<AppState>>, Path(id): Path<String>, Json(req): Json<UpdateBranch>) -> Result<AxumJson<BranchDto>> {
-    sqlx::query("UPDATE \"Branch\" SET name = COALESCE($1, name), code = COALESCE($2, code), updatedAt = NOW() WHERE id = $3")
+    sqlx::query("UPDATE \"Branch\" SET name = COALESCE($1, name), code = COALESCE($2, code), \"updatedAt\" = NOW() WHERE id = $3")
         .bind(&req.name).bind(&req.code).bind(&id).execute(&state.pool).await.map_err(AppError::Db)?;
     let row = sqlx::query("SELECT id, name, code FROM \"Branch\" WHERE id = $1")
         .bind(&id).fetch_one(&state.pool).await.map_err(AppError::Db)?;
@@ -46,6 +46,6 @@ async fn update(State(state): State<Arc<AppState>>, Path(id): Path<String>, Json
 }
 
 async fn remove(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Result<StatusCode> {
-    sqlx::query("UPDATE \"Branch\" SET deletedAt = NOW() WHERE id = $1").bind(&id).execute(&state.pool).await.map_err(AppError::Db)?;
+    sqlx::query("UPDATE \"Branch\" SET \"deletedAt\" = NOW() WHERE id = $1").bind(&id).execute(&state.pool).await.map_err(AppError::Db)?;
     Ok(StatusCode::NO_CONTENT)
 }

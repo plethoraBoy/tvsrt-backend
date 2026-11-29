@@ -1,10 +1,5 @@
-node_modules
 rust-backend/target
 .git
+.env
 tests
-database
-prisma
-packages
-brand
-assets
 *.md

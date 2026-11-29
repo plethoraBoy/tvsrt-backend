@@ -20,14 +20,14 @@ pub fn router() -> Router<Arc<AppState>> {
 }
 
 async fn list(State(state): State<Arc<AppState>>) -> Result<Json<Vec<DraftDto>>> {
-    let rows = sqlx::query("SELECT key, payload FROM \"PosDraft\" ORDER BY updatedAt DESC LIMIT 100")
+    let rows = sqlx::query("SELECT key, payload FROM \"PosDraft\" ORDER BY \"updatedAt\" DESC LIMIT 100")
         .fetch_all(&state.pool).await.map_err(AppError::Db)?;
     let items = rows.into_iter().map(|r| DraftDto { key: r.get("key"), payload: r.get("payload") }).collect();
     Ok(Json(items))
 }
 
 async fn upsert(State(state): State<Arc<AppState>>, Json(req): Json<UpsertDraft>) -> Result<Json<DraftDto>> {
-    sqlx::query("INSERT INTO \"PosDraft\" (key, payload, createdAt, updatedAt) VALUES ($1,$2,NOW(),NOW()) ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, updatedAt = NOW()")
+    sqlx::query("INSERT INTO \"PosDraft\" (key, payload, \"createdAt\", \"updatedAt\") VALUES ($1,$2,NOW(),NOW()) ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, \"updatedAt\" = NOW()")
         .bind(&req.key).bind(&req.payload).execute(&state.pool).await.map_err(AppError::Db)?;
     Ok(Json(DraftDto { key: req.key, payload: req.payload }))
 }

@@ -32,13 +32,13 @@ async fn list(State(state): State<Arc<AppState>>) -> Result<AxumJson<Vec<RecipeD
 
 async fn create(State(state): State<Arc<AppState>>, Json(req): Json<CreateRecipe>) -> Result<AxumJson<RecipeDto>> {
     let id = Uuid::new_v4().to_string();
-    sqlx::query("INSERT INTO \"Recipe\" (id, name, createdAt, updatedAt) VALUES ($1,$2,NOW(),NOW())")
+    sqlx::query("INSERT INTO \"Recipe\" (id, name, \"createdAt\", \"updatedAt\") VALUES ($1,$2,NOW(),NOW())")
         .bind(&id).bind(&req.name).execute(&state.pool).await.map_err(AppError::Db)?;
     Ok(AxumJson(RecipeDto { id, name: req.name }))
 }
 
 async fn update(State(state): State<Arc<AppState>>, Path(id): Path<String>, Json(req): Json<UpdateRecipe>) -> Result<AxumJson<RecipeDto>> {
-    sqlx::query("UPDATE \"Recipe\" SET name = COALESCE($1, name), updatedAt = NOW() WHERE id = $2")
+    sqlx::query("UPDATE \"Recipe\" SET name = COALESCE($1, name), \"updatedAt\" = NOW() WHERE id = $2")
         .bind(&req.name).bind(&id).execute(&state.pool).await.map_err(AppError::Db)?;
     let row = sqlx::query("SELECT id, name FROM \"Recipe\" WHERE id = $1").bind(&id).fetch_one(&state.pool).await.map_err(AppError::Db)?;
     Ok(AxumJson(RecipeDto { id: row.get("id"), name: row.get("name") }))

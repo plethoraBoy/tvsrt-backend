@@ -18,7 +18,7 @@ pub fn router() -> Router<Arc<AppState>> {
 }
 
 async fn list_categories(State(state): State<Arc<AppState>>) -> Result<Json<Vec<CategoryDto>>> {
-    let rows = sqlx::query("SELECT id, name, parentId FROM \"MenuCategory\" WHERE deletedAt IS NULL ORDER BY name ASC")
+    let rows = sqlx::query("SELECT id, name, \"parentId\" FROM \"MenuCategory\" WHERE \"deletedAt\" IS NULL ORDER BY name ASC")
         .fetch_all(&state.pool)
         .await
         .map_err(AppError::Db)?;

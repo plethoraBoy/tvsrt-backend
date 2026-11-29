@@ -6,13 +6,14 @@ use tokio::sync::broadcast;
 pub struct AppState {
     pub pool: PgPool,
     pub jwt_secret: String,
+    pub jwt_refresh_secret: String,
     pub tx: broadcast::Sender<String>,
 }
 
 impl AppState {
-    pub fn new(pool: PgPool, jwt_secret: String) -> Self {
+    pub fn new(pool: PgPool, jwt_secret: String, jwt_refresh_secret: String) -> Self {
         let (tx, _) = broadcast::channel(100);
-        Self { pool, jwt_secret, tx }
+        Self { pool, jwt_secret, jwt_refresh_secret, tx }
     }
 }
 

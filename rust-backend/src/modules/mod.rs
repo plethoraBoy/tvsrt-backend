@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod generic;
 pub mod users;
 pub mod roles;
 pub mod permissions;

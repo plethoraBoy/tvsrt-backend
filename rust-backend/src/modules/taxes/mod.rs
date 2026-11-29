@@ -32,13 +32,13 @@ async fn list(State(state): State<Arc<AppState>>) -> Result<AxumJson<Vec<TaxDto>
 
 async fn create(State(state): State<Arc<AppState>>, Json(req): Json<CreateTax>) -> Result<AxumJson<TaxDto>> {
     let id = Uuid::new_v4().to_string();
-    sqlx::query("INSERT INTO \"TaxConfig\" (id, name, rate, createdAt, updatedAt) VALUES ($1,$2,$3,NOW(),NOW())")
+    sqlx::query("INSERT INTO \"TaxConfig\" (id, name, rate, \"createdAt\", \"updatedAt\") VALUES ($1,$2,$3,NOW(),NOW())")
         .bind(&id).bind(&req.name).bind(&req.rate).execute(&state.pool).await.map_err(AppError::Db)?;
     Ok(AxumJson(TaxDto { id, name: req.name, rate: req.rate }))
 }
 
 async fn update(State(state): State<Arc<AppState>>, Path(id): Path<String>, Json(req): Json<UpdateTax>) -> Result<AxumJson<TaxDto>> {
-    sqlx::query("UPDATE \"TaxConfig\" SET name = COALESCE($1, name), rate = COALESCE($2, rate), updatedAt = NOW() WHERE id = $3")
+    sqlx::query("UPDATE \"TaxConfig\" SET name = COALESCE($1, name), rate = COALESCE($2, rate), \"updatedAt\" = NOW() WHERE id = $3")
         .bind(&req.name).bind(&req.rate).bind(&id).execute(&state.pool).await.map_err(AppError::Db)?;
     let row = sqlx::query("SELECT id, name, rate FROM \"TaxConfig\" WHERE id = $1").bind(&id).fetch_one(&state.pool).await.map_err(AppError::Db)?;
     Ok(AxumJson(TaxDto { id: row.get("id"), name: row.get("name"), rate: row.get("rate") }))

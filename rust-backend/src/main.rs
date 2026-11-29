@@ -22,10 +22,10 @@ use tower_http::{
     set_header::SetResponseHeaderLayer,
 };
 use modules::{
-    audit_logs, auth, automation, billing, branches, categories, customers, discounts, enterprise,
+    audit_logs, auth, automation, branches, categories, customers, enterprise, generic,
     floors, integrations, inventory, kitchen, kitchen_stations, kot, loyalty, menu, modifiers,
-    orders, page_access, payments, pos_drafts, products, recipes, reports,
-    reservations, roles, settings, subscriptions, suppliers, tables, taxes, users, variants, waste,
+    orders, page_access, payments, recipes, reports,
+    reservations, roles, settings, subscriptions, suppliers, tables, users, variants, waste,
     websocket,
 };
 use std::net::SocketAddr;
@@ -47,13 +47,21 @@ async fn main() {
 
     let cfg = config::Config::from_env();
     let pool = database::create_pool(&cfg.database_url).await;
-    let state = Arc::new(AppState::new(pool, cfg.jwt_secret.clone()));
+    if std::env::var("AUTO_MIGRATE").as_deref() == Ok("true") {
+        database::ensure_schema(&pool).await;
+    }
+    let state = Arc::new(AppState::new(
+        pool,
+        cfg.jwt_secret.clone(),
+        cfg.jwt_refresh_secret.clone(),
+    ));
 
     let public = Router::new()
         .route("/health", get(health))
         .nest("/api/auth", auth::router());
 
     let protected = Router::new()
+        .route("/api/auth/me", get(auth::me))
         .nest("/api/users", users::router())
         .nest("/api/roles", roles::router())
         .nest("/api/branches", branches::router())
@@ -61,6 +69,7 @@ async fn main() {
         .nest("/api/orders", orders::router())
         .nest("/api/payments", payments::router())
         .nest("/api/inventory", inventory::router())
+        .route("/api/ingredients/reorder/alerts", get(reports::reorder_alerts))
         .nest("/api/customers", customers::router())
         .nest("/api/reports", reports::router())
         .nest("/api/reservations", reservations::router())
@@ -68,7 +77,6 @@ async fn main() {
         .nest("/api/settings", settings::router())
         .nest("/api/loyalty", loyalty::router())
         .nest("/api/waste", waste::router())
-        .nest("/api/pos-drafts", pos_drafts::router())
         .nest("/api/kitchen/stations", kitchen_stations::router())
         .nest("/api/kitchen", kitchen::router())
         .nest("/api/floors", floors::router())
@@ -80,15 +88,12 @@ async fn main() {
         .nest("/api/page-access", page_access::router())
         .nest("/api/suppliers", suppliers::router())
         .nest("/api/categories", categories::router())
-        .nest("/api/products", products::router())
         .nest("/api/tables", tables::router())
-        .nest("/api/taxes", taxes::router())
-        .nest("/api/discounts", discounts::router())
         .nest("/api/modifiers", modifiers::router())
         .nest("/api/variants", variants::router())
         .nest("/api/kot", kot::router())
-        .nest("/api/billing", billing::router())
         .nest("/ws", websocket::router())
+        .fallback(generic::handle)
         .layer(from_fn(auth_middleware));
 
     let origins: Vec<HeaderValue> = std::env::var("CORS_ORIGIN")

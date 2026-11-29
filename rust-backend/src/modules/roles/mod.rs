@@ -24,7 +24,7 @@ async fn list(State(state): State<Arc<AppState>>) -> Result<Json<Vec<RoleDto>>> 
 
 async fn create(State(state): State<Arc<AppState>>, Json(req): Json<CreateRole>) -> Result<Json<RoleDto>> {
     let id = Uuid::new_v4().to_string();
-    sqlx::query("INSERT INTO \"Role\" (id, name, createdAt, updatedAt) VALUES ($1,$2,NOW(),NOW())")
+    sqlx::query("INSERT INTO \"Role\" (id, name, \"createdAt\", \"updatedAt\") VALUES ($1,$2,NOW(),NOW())")
         .bind(&id).bind(&req.name).execute(&state.pool).await.map_err(AppError::Db)?;
     Ok(Json(RoleDto { id, name: req.name }))
 }
