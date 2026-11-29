@@ -1,0 +1,4 @@
+[package]
+name = "skyview-contracts"
+edition.workspace = true
+version.workspace = true

@@ -1,0 +1,8 @@
+[package]
+name = "skyview-auth"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+jsonwebtoken.workspace = true
+serde.workspace = true

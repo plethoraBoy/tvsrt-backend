@@ -1,0 +1,22 @@
+[package]
+name = "skyview-api-gateway"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+axum.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+serde_json.workspace = true
+reqwest.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+skyview-common = { path = "../crates/common" }
+skyview-config = { path = "../crates/config" }
+skyview-contracts = { path = "../crates/contracts" }
+skyview-auth = { path = "../crates/auth" }
+skyview-observability = { path = "../crates/observability" }
+
+[dev-dependencies]
+tower.workspace = true
+http-body-util = "0.1"
