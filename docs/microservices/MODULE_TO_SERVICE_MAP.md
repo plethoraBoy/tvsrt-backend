@@ -6,7 +6,7 @@ gateway forwards `/api/*` to it until its service exists.
 
 | Module(s) | Target service | Current runtime | Notes |
 |---|---|---|---|
-| auth, users, roles, permissions, page_access | identity | legacy | v1 prefix registered in gateway; service not extracted yet |
+| auth, users, roles, permissions, page_access | identity | identity service + legacy | service owns login/refresh/logout/me, users list, roles list, permissions list; page_access still legacy |
 | orders, pos_drafts | orders | legacy | idempotency and split logic in monolith |
 | products, categories, menu, variants, modifiers, recipes | catalog | catalog service + legacy | first extracted service: categories + menu-items read/create/delete |
 | kitchen, kitchen_stations, kot | kitchen | legacy | websocket stays with service when extracted |
