@@ -8,6 +8,9 @@ pub struct Config {
     pub rate_limit_max: usize,
     pub legacy_backend_url: Option<String>,
     pub service_urls: std::collections::HashMap<String, String>,
+    /// v1 routes owned by services that have actually been extracted. Every
+    /// other v1 route is rewritten to /api/* and forwarded to the monolith.
+    pub extracted_services: std::collections::HashSet<String>,
 }
 
 impl Config {
@@ -30,7 +33,7 @@ impl Config {
             let key = format!("SERVICE_{}_URL", service.to_uppercase());
             let default = format!(
                 "http://127.0.0.1:{}",
-                4010 + SERVICE_ORDER
+                8001 + SERVICE_ORDER
                     .iter()
                     .position(|s| *s == service)
                     .unwrap_or(0)
@@ -38,10 +41,18 @@ impl Config {
             service_urls.insert(service.to_string(), env::var(&key).unwrap_or(default));
         }
         Self {
-            port: env::var("PORT")
+            extracted_services: env::var("EXTRACTED_SERVICES")
+                .unwrap_or_else(|_| "catalog".to_string())
+                .split(',')
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_string)
+                .collect(),
+            port: env::var("API_GATEWAY_PORT")
+                .or_else(|_| env::var("PORT"))
                 .ok()
                 .and_then(|v| v.parse().ok())
-                .unwrap_or(4000),
+                .unwrap_or(8000),
             jwt_secret: env::var("JWT_SECRET").unwrap_or_else(|_| "dev-secret".to_string()),
             request_timeout_ms: env::var("UPSTREAM_TIMEOUT_MS")
                 .ok()
@@ -87,6 +98,6 @@ mod tests {
             .service_url("identity")
             .unwrap()
             .starts_with("http://"));
-        assert!(config.service_url("catalog").unwrap().contains("4012"));
+        assert!(config.service_url("catalog").unwrap().contains("8003"));
     }
 }

@@ -147,20 +147,32 @@ async fn proxy(State(state): State<AppState>, req: Request) -> Result<Response, 
     let path = uri.path().to_string();
     let query = uri.query().map(str::to_string).unwrap_or_default();
 
-    let base = if path.starts_with(API_PREFIX) {
-        let service = resolve_service(&path).ok_or(ApiError::NotFound)?;
-        state
-            .config
-            .service_url(service)
-            .ok_or_else(|| ApiError::Upstream(format!("No URL for service {service}")))?
-            .to_string()
-    } else {
+    let legacy_url = || {
         state
             .config
             .legacy_backend_url
             .clone()
-            .ok_or_else(|| ApiError::Upstream("Legacy backend not configured".to_string()))?
+            .ok_or_else(|| ApiError::Upstream("Legacy backend not configured".to_string()))
     };
+    let (base, upstream_path) = if path.starts_with(API_PREFIX) {
+        let service = resolve_service(&path).ok_or(ApiError::NotFound)?;
+        if state.config.extracted_services.contains(service) {
+            (
+                state
+                    .config
+                    .service_url(service)
+                    .ok_or_else(|| ApiError::Upstream(format!("No URL for service {service}")))?
+                    .to_string(),
+                path.clone(),
+            )
+        } else {
+            // Strangler Fig fallback: the monolith still owns this route.
+            (legacy_url()?, path.replacen(API_PREFIX, "/api", 1))
+        }
+    } else {
+        (legacy_url()?, path.clone())
+    };
+    let path = upstream_path;
     let target = format!(
         "{base}{path}{}",
         if query.is_empty() {

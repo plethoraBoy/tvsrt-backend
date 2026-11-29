@@ -15,7 +15,7 @@ schemas are introduced with additive migrations only.
 
 ## Gateway environment
 
-- `PORT` (default 4000)
+- `PORT` (default 8000)
 - `JWT_SECRET` (must match the legacy backend)
 - `UPSTREAM_TIMEOUT_MS` (default 5000)
 - `RATE_LIMIT_MAX` (default 1000)
@@ -25,7 +25,7 @@ schemas are introduced with additive migrations only.
 
 ## Catalog environment
 
-- `PORT` (default 4012)
+- `PORT` (default 8003)
 - `DATABASE_URL` (Supabase pooler session connection)
 
 ## Health checks

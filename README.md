@@ -57,11 +57,11 @@ cargo clippy --workspace --all-targets -- -D warnings
 Run the gateway and the first extracted service:
 
 ```bash
-DATABASE_URL=postgresql://... SERVICE_CATALOG_URL=http://127.0.0.1:4012 \
-  LEGACY_BACKEND_URL=http://127.0.0.1:4000 JWT_SECRET=... PORT=5000 \
+DATABASE_URL=postgresql://... SERVICE_CATALOG_URL=http://127.0.0.1:8003 \
+  LEGACY_BACKEND_URL=http://127.0.0.1:4000 JWT_SECRET=... PORT=8000 \
   cargo run -p skyview-api-gateway
 
-DATABASE_URL=postgresql://... PORT=4012 cargo run -p skyview-catalog-service
+DATABASE_URL=postgresql://... PORT=8003 cargo run -p skyview-catalog-service
 ```
 
 Gateway routes `/api/v1/*` to services and forwards legacy `/api/*` to

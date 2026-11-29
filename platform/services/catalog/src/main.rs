@@ -161,7 +161,7 @@ async fn main() {
     let port: u16 = std::env::var("PORT")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(4012);
+        .unwrap_or(8003);
     let state = Arc::new(AppState { pool: pool() });
     let listener = tokio::net::TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port)))
         .await
