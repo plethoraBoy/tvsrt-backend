@@ -1839,6 +1839,22 @@ name = "skyview-contracts"
 version = "0.1.0"
 
 [[package]]
+name = "skyview-customers-service"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "serde",
+ "serde_json",
+ "skyview-common",
+ "skyview-observability",
+ "sqlx",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "skyview-identity-service"
 version = "0.1.0"
 dependencies = [
@@ -1916,6 +1932,22 @@ dependencies = [
 
 [[package]]
 name = "skyview-payments-service"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "serde",
+ "serde_json",
+ "skyview-common",
+ "skyview-observability",
+ "sqlx",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "skyview-restaurant-service"
 version = "0.1.0"
 dependencies = [
  "axum",
