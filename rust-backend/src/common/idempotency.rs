@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 pub async fn claim(pool: &PgPool, scope: &str, key: &str, payload_hash: &str) -> Result<bool, sqlx::Error> {
     let result = sqlx::query(
-        "INSERT INTO \"IdempotencyKey\" (scope, key, requestHash, status, expiresAt) VALUES ($1,$2,$3,'PENDING', NOW() + INTERVAL '24 hours') ON CONFLICT DO NOTHING"
+        "INSERT INTO \"IdempotencyKey\" (scope, key, \"requestHash\", status, \"expiresAt\") VALUES ($1,$2,$3,'PENDING', NOW() + INTERVAL '24 hours') ON CONFLICT DO NOTHING"
     )
     .bind(scope).bind(key).bind(payload_hash)
     .execute(pool).await?;
