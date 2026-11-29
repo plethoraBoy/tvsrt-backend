@@ -1883,6 +1883,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "skyview-payments-service"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "serde",
+ "serde_json",
+ "skyview-common",
+ "skyview-observability",
+ "sqlx",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
