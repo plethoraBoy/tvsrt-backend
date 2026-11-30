@@ -25,8 +25,18 @@
 
 - Monolith removal: **NOT DONE**. Removing it now would break 10 unextracted domains.
 - Legacy fallback (`LEGACY_BACKEND_URL`, `EXTRACTED_SERVICES`): **still active**.
-- Remaining 10 services (Orders, Kitchen, Payments, Billing, Inventory,
-  Restaurant, Customers, Reporting, Notifications, Platform): **NOT_STARTED**.
+- Orders (:8002), Kitchen/KOT (:8004), Payments (:8005), Billing (:8006),
+  Inventory (:8007), Restaurant (:8008), Customers (:8009), Reporting (:8010),
+  Notifications (:8011) and Platform (:8012) are implemented and verified; all
+  12 v1 service prefixes now route to independent Axum binaries.
+
+## Still incomplete despite all 12 binaries existing
+
+- Secondary routes not yet ported from the monolith: `/orders/by-tables`,
+  user attendance/shifts and `/roles/:id/permissions`, full catalog variant/modifier
+  CRUD, `/settings/theme-config` alias, and several notification webhook writers.
+- Therefore the monolith fallback and `LEGACY_BACKEND_URL` / `EXTRACTED_SERVICES`
+  are still active; removing the monolith now would break those screens.
 - Catalog domain completion (variants, modifiers, recipes, availability, pricing): partial.
 - Identity page_access CRUD, role/user CRUD beyond list: NOT_STARTED.
 - Transactional outbox and events: NOT_STARTED.

@@ -9,6 +9,17 @@ members = [
     "platform/gateway",
     "platform/services/catalog",
     "platform/services/identity",
+    "platform/services/orders",
+    "platform/services/orders",
+    "platform/services/kitchen",
+    "platform/services/payments",
+    "platform/services/billing",
+    "platform/services/inventory",
+    "platform/services/restaurant",
+    "platform/services/customers",
+    "platform/services/reporting",
+    "platform/services/notifications",
+    "platform/services/platform",
 ]
 exclude = ["rust-backend"]
 

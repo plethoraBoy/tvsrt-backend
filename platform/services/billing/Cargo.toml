@@ -1,0 +1,16 @@
+[package]
+name = "skyview-billing-service"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+axum.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+skyview-common = { path = "../../crates/common" }
+skyview-observability = { path = "../../crates/observability" }
