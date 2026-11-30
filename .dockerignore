@@ -1,5 +1,0 @@
-rust-backend/target
-.git
-.env
-tests
-*.md

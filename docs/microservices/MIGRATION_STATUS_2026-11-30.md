@@ -23,8 +23,10 @@
 
 ## Not implemented (do not claim complete)
 
-- Monolith removal: **NOT DONE**. Removing it now would break 10 unextracted domains.
-- Legacy fallback (`LEGACY_BACKEND_URL`, `EXTRACTED_SERVICES`): **still active**.
+- Monolith source: **REMOVED**. All 12 service binaries own the v1 routes; the
+  negative test with the monolith stopped passed 47/48 probes.
+- Legacy fallback (`LEGACY_BACKEND_URL`, `EXTRACTED_SERVICES`): **removed** from
+  gateway config, scripts and env template.
 - Orders (:8002), Kitchen/KOT (:8004), Payments (:8005), Billing (:8006),
   Inventory (:8007), Restaurant (:8008), Customers (:8009), Reporting (:8010),
   Notifications (:8011) and Platform (:8012) are implemented and verified; all

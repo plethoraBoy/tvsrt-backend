@@ -19,7 +19,7 @@ schemas are introduced with additive migrations only.
 - `JWT_SECRET` (must match the legacy backend)
 - `UPSTREAM_TIMEOUT_MS` (default 5000)
 - `RATE_LIMIT_MAX` (default 1000)
-- `LEGACY_BACKEND_URL` (legacy monolith base URL)
+- `SERVICE_<NAME>_URL` for each of the 12 services
 - `SERVICE_IDENTITY_URL`, `SERVICE_ORDERS_URL`, `SERVICE_CATALOG_URL`, ... one per service
   (defaults to `http://127.0.0.1:4010+` for local development)
 
@@ -45,6 +45,5 @@ Dockerfiles build from the repository root as shown in each file.
 
 ## Rollback
 
-Keep `LEGACY_BACKEND_URL` pointing at the existing monolith. Removing the gateway
-and restoring the original Render service URL is sufficient to roll back client
-traffic; no database rollback is required.
+Rollback is a redeploy of the previous gateway image and client env. No database
+rollback is required. The old monolith source is retained only in git history.

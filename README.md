@@ -1,69 +1,90 @@
-# TVSRT Backend (Rust/Axum)
+# Skyview POS backend — Rust Axum microservices
 
-Production backend built with Rust, Axum, Tokio and SQLx against PostgreSQL/Supabase.
+Independent Axum services behind one API gateway. PostgreSQL/Supabase via SQLx.
+The former monolith has been removed; its migrations are preserved in `migrations/`.
 
-## Run locally
+## Layout
 
-```bash
-cd rust-backend
-DATABASE_URL=postgresql://... cargo run
+```
+crates/     shared libraries (auth, common, config, contracts, observability)
+services/   api-gateway + 12 independently deployable services
+migrations/ versioned SQL, preserved from the monolith and extended
+docs/       architecture, mapping, deployment and migration status
+scripts/    local development helpers
 ```
 
-Health: `GET /health`
+## Ports
 
-To bootstrap a fresh local database, copy `.env.example` to `.env`, set a local
-`DATABASE_URL`, and set `AUTO_MIGRATE=true` for the first run. That applies
-`rust-backend/migrations/001_auth.sql` and seeds `admin@pos.com` / `password123`.
-Leave `AUTO_MIGRATE=false` for any shared or production database.
+| Service | Port |
+|---|---:|
+| api-gateway | 8000 |
+| identity | 8001 |
+| orders | 8002 |
+| catalog | 8003 |
+| kitchen | 8004 |
+| payments | 8005 |
+| billing | 8006 |
+| inventory | 8007 |
+| restaurant | 8008 |
+| customers | 8009 |
+| reporting | 8010 |
+| notifications | 8011 |
+| platform | 8012 |
 
-Auth endpoints (same contract the POS web app uses):
+## Frontend configuration
 
-- `POST /api/auth/login` — `{ identifier, password }` → `{ user, accessToken, refreshToken }`
-- `POST /api/auth/refresh` — `{ refreshToken }` → rotated token pair
-- `POST /api/auth/logout` — `{ refreshToken }` → revokes the refresh token
-- `GET /api/auth/me` — `Authorization: Bearer <accessToken>` → `{ user }`
-
-To point the POS web app at this backend locally, set `BACKEND_ORIGIN=http://127.0.0.1:4000`
-in `tvsrt-restaurant-pos/apps/web/.env.local`; the web app proxies `/api/*` there.
-
-## Build
-
-```bash
-cd rust-backend && cargo build --release
+```
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
 ```
 
-## Tests
+Every client (web, React Native, Electron) uses the gateway as the single public
+backend entry point. Internal service URLs are configured with `SERVICE_<NAME>_URL`.
+
+## Build and test
 
 ```bash
-cd rust-backend && cargo test
-```
-
-## Microservices migration workspace
-
-The repository root is now a Cargo workspace. The legacy monolith in
-`rust-backend/` is excluded from it and remains the compatibility backend.
-
-```bash
-# Build every gateway/service independently
-cargo build --workspace --release
-cargo build -p skyview-api-gateway --release
-cargo build -p skyview-catalog-service --release
-
-# Test the workspace
+cargo fmt --all -- --check
+cargo check --workspace --all-targets
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
+cargo build --workspace --release
+
+# one service only
+cargo build -p skyview-orders-service --release
 ```
 
-Run the gateway and the first extracted service:
+## Run
 
 ```bash
-DATABASE_URL=postgresql://... SERVICE_CATALOG_URL=http://127.0.0.1:8003 \
-  LEGACY_BACKEND_URL=http://127.0.0.1:4000 JWT_SECRET=... PORT=8000 \
-  cargo run -p skyview-api-gateway
+# database connection (session pooler; one connection per service)
+DATABASE_URL=postgresql://... JWT_SECRET=... JWT_REFRESH_SECRET=... \
+  cargo run -p skyview-identity-service     # :8001
 
-DATABASE_URL=postgresql://... PORT=8003 cargo run -p skyview-catalog-service
+# gateway
+JWT_SECRET=... \
+  SERVICE_IDENTITY_URL=http://127.0.0.1:8001 \
+  SERVICE_ORDERS_URL=http://127.0.0.1:8002 \
+  EXTRACTED_SERVICES=catalog,identity,orders,kitchen,payments,billing,inventory,restaurant,customers,reporting,notifications,platform \
+  cargo run -p skyview-api-gateway          # :8000
 ```
 
-Gateway routes `/api/v1/*` to services and forwards legacy `/api/*` to
-`LEGACY_BACKEND_URL`. See `docs/microservices/` for architecture, service mapping,
-deployment and rollback instructions.
+`GET /health` and `GET /ready` exist on every service and on the gateway.
+
+## Migrations
+
+- Apply versioned files in `migrations/` manually in a safe environment.
+- Never reset or truncate production data.
+- The current live database already has 001–008 applied.
+
+## API paths
+
+Services expose `/api/v1/<module>`. The gateway also accepts the browser's
+`/api/<module>` form and forwards it to the same handler, so no second backend
+or rewrite layer is needed. Both forms require the same JWT.
+
+## Notes
+
+The monolith and its `LEGACY_BACKEND_URL` / `EXTRACTED_SERVICES` fallback have
+been removed; there is no hidden monolith route. See `docs/microservices/` for
+the architecture and ownership map; where older documents in that folder
+still describe the fallback, this README and the source are authoritative.

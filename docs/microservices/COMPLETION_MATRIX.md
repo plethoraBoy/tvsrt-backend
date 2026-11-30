@@ -16,7 +16,7 @@
 | Notifications | 8011 | VERIFIED | notification create/list/read + integration status/logs 201/200 via gateway; additive Notification table migration applied; temp row cleaned up |
 | Platform | 8012 | VERIFIED | audit, page-access matrix, plans, tenants, subscriptions, enterprise, automation all 200 via gateway |
 | Frontend gateway integration | — | VERIFIED (partial) | web typecheck + build pass; Axios client uses `NEXT_PUBLIC_API_BASE_URL`; not every page browser-tested |
-| Monolith fallback removal | — | NOT STARTED | `LEGACY_BACKEND_URL` / `EXTRACTED_SERVICES` still active |
+| Monolith fallback removal | — | VERIFIED | monolith source deleted; gateway fallback removed; negative test 47/48 with monolith stopped |
 | Transactional outbox / events | — | NOT STARTED | none |
 | Full E2E POS workflow | — | NOT RUN | requires all services |
 

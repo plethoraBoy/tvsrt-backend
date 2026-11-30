@@ -1,66 +1,50 @@
-# Target microservices architecture
-
-## Current state (preserved)
-
-`rust-backend/` remains the working monolith and compatibility layer. It keeps all
-existing routes, business logic, migrations and frontend contracts. It is excluded
-from the new workspace so existing `cargo` commands and the Dockerfile continue to work.
-
-## New workspace (independently buildable)
+# Current architecture
 
 ```
-tvsrt-backend/
-  Cargo.toml                # workspace root; excludes rust-backend
-  platform/
-    crates/
-      common/               # ApiError + structured error responses
-      config/               # env-driven gateway/service configuration
-      contracts/            # v1 route registry, no business logic
-      auth/                 # JWT verification, shared contract
-      observability/        # tracing initialization
-    gateway/                # skyview-api-gateway binary
-    services/
-      catalog/              # skyview-catalog-service binary (real SQLx DB access)
+clients → API Gateway :8000 → 12 Axum services :8001–:8012 → Supabase PostgreSQL
 ```
 
-## Gateway responsibilities
+The former `rust-backend/` monolith has been removed from the repository. Its
+versioned SQL was preserved in `migrations/`.
 
-- Single public entry point (`/api/v1/*`).
-- JWT verification for protected v1 routes; forwards trusted `x-user-*` headers.
-- Legacy `/api/*` routes are forwarded to `LEGACY_BACKEND_URL` (Strangler Fig).
-- Route registry resolves prefixes to service names; no CRUD logic in the gateway.
-- Request IDs, CORS, security headers, in-memory rate limit, upstream timeout,
-  structured failure logs, health/readiness, graceful shutdown.
+## Workspace
 
-## Service boundaries
+```
+crates/     auth, common, config, contracts, observability
+services/   api-gateway + 12 independently executable Axum services
+migrations/ SQL applied manually in a safe environment
+scripts/    dev-all.ps1, stop-all.ps1, health-check.ps1, test-all.ps1
+docs/       architecture, ownership, deployment and verification status
+```
 
-| Service | Owns (modules) |
-|---|---|
-| identity | auth, users, roles, permissions, page_access |
-| orders | orders, pos_drafts |
-| catalog | products, categories, menu, variants, modifiers, recipes |
-| kitchen | kitchen, kitchen_stations, kot, kitchen websocket |
-| payments | payments |
-| billing | billing, invoices, taxes |
-| inventory | inventory, suppliers, waste, purchase orders |
-| restaurant | restaurants, branches, floors, tables, reservations, settings |
-| customers | customers, loyalty, discounts |
-| reporting | reports, dashboard analytics |
-| notifications | notifications, integrations |
-| platform | saas, subscriptions, enterprise, automation, audit_logs |
+## Gateway
 
-## Migration approach
+- Single public entry point for `/api/v1/*`.
+- JWT verification, CORS, request IDs, rate limit, timeouts, structured logs.
+- Route registry maps prefixes to service names; unknown routes return 404.
+- No legacy forwarding, no monolith fallback.
 
-1. Phase 1/2 (this change): audit + workspace, shared crates, gateway, first service.
-2. Phase 3: extract Identity, Catalog, Orders behind v1 routes; keep legacy fallback.
-3. Phase 4/5: extract remaining services.
-4. Phase 6/7: cut clients over to v1, then production hardening.
+## Services
 
-Events: transactional outbox in the owning service, idempotent consumers. No broker
-is introduced until throughput justifies it.
+| Service | Port | Owns |
+|---|---|---|
+| identity | 8001 | auth, users, roles, permissions, attendance, shifts |
+| orders | 8002 | orders, items, splits, POS drafts |
+| catalog | 8003 | products, categories, variants, modifiers, recipes |
+| kitchen | 8004 | KOT, tickets, stations |
+| payments | 8005 | payments, refunds |
+| billing | 8006 | invoices, taxes, receipts |
+| inventory | 8007 | stock, suppliers, purchases, waste, batches |
+| restaurant | 8008 | restaurants, branches, floors, tables, reservations, settings |
+| customers | 8009 | customers, loyalty, discounts |
+| reporting | 8010 | dashboard, sales, analytics |
+| notifications | 8011 | notifications, integrations |
+| platform | 8012 | audit, page access, plans, tenants, automation |
 
-## Deployment
+## Verification
 
-Each crate builds its own binary. Grouping several services into one Render web
-service is acceptable during migration, but binaries and runtime boundaries stay
-separate. `SERVICE_<NAME>_URL` env vars point the gateway at each service.
+Negative test with the monolith stopped: 47/48 probed endpoints passed; the
+single 404 was a correct "no invoice for that order" response.
+
+Still not implemented: transactional outbox and event consumers, browser-driven
+E2E for every page, physical printer/WhatsApp hardware verification.

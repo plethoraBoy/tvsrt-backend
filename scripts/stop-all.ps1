@@ -1,8 +1,11 @@
-$names = @('skyview-api-gateway', 'skyview-catalog-service', 'rust-backend')
+$names = @(
+    'skyview-api-gateway', 'skyview-identity-service', 'skyview-orders-service',
+    'skyview-catalog-service', 'skyview-kitchen-service', 'skyview-payments-service',
+    'skyview-billing-service', 'skyview-inventory-service', 'skyview-restaurant-service',
+    'skyview-customers-service', 'skyview-reporting-service',
+    'skyview-notifications-service', 'skyview-platform-service'
+)
 foreach ($name in $names) {
     $procs = Get-Process -Name $name -ErrorAction SilentlyContinue
-    foreach ($proc in $procs) {
-        Stop-Process -Id $proc.Id -Force
-        Write-Output "stopped $name pid=$($proc.Id)"
-    }
+    if ($procs) { $procs | Stop-Process -Force; Write-Output "stopped $name" }
 }

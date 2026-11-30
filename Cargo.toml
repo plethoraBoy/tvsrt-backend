@@ -1,27 +1,9 @@
 [workspace]
 resolver = "2"
 members = [
-    "platform/crates/common",
-    "platform/crates/config",
-    "platform/crates/contracts",
-    "platform/crates/auth",
-    "platform/crates/observability",
-    "platform/gateway",
-    "platform/services/catalog",
-    "platform/services/identity",
-    "platform/services/orders",
-    "platform/services/orders",
-    "platform/services/kitchen",
-    "platform/services/payments",
-    "platform/services/billing",
-    "platform/services/inventory",
-    "platform/services/restaurant",
-    "platform/services/customers",
-    "platform/services/reporting",
-    "platform/services/notifications",
-    "platform/services/platform",
+    "crates/*",
+    "services/*",
 ]
-exclude = ["rust-backend"]
 
 [workspace.package]
 edition = "2021"

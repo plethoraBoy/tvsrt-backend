@@ -1,6 +1,6 @@
 # Module → service map
 
-Derived from `rust-backend/src/modules/mod.rs`, `main.rs`, migrations and the live
+Derived from the former monolith source (now removed, preserved in git history), migrations and the live
 Endpoint sweep. "Legacy" means the module still runs inside the monolith; the
 gateway forwards `/api/*` to it until its service exists.
 
