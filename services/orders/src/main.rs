@@ -22,6 +22,10 @@ struct OrderFilters {
     branch_id: String,
     #[serde(default)]
     status: String,
+    #[serde(default, alias = "orderType", alias = "order_type", alias = "type")]
+    type_: String,
+    #[serde(default)]
+    search: String,
     #[serde(default)]
     from: String,
     #[serde(default)]
@@ -118,9 +122,14 @@ struct SettleSplit {
 
 const ORDER_JSON: &str = r#"json_build_object(
     'id', o.id, 'orderNumber', o."orderNumber", 'type', o.type, 'status', o.status,
-    'subtotal', o.subtotal::float8, 'tax', o.tax::float8, 'total', o.total::float8,
+    'subtotal', o.subtotal::float8, 'discount', o.discount::float8, 'tax', o.tax::float8,
+    'serviceCharge', o."serviceCharge"::float8, 'deliveryCharge', o."deliveryCharge"::float8,
+    'total', o.total::float8,
     'tableId', o."tableId", 'customerId', o."customerId",
     'createdAt', o."createdAt",
+    'table', CASE WHEN dt.id IS NULL THEN NULL ELSE json_build_object('id', dt.id, 'number', dt.number) END,
+    'customer', CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object('id', c.id, 'name', c.name, 'phone', c.phone) END,
+    'payment', (SELECT CASE WHEN p.id IS NULL THEN NULL ELSE json_build_object('id', p.id, 'method', p.method, 'amount', p.amount::float8, 'status', p.status, 'createdAt', p."createdAt") END FROM "Payment" p WHERE p."orderId" = o.id ORDER BY p."createdAt" DESC LIMIT 1),
     'items', (SELECT COALESCE(json_agg(json_build_object(
         'id', oi.id, 'menuItemId', oi."menuItemId", 'quantity', oi.quantity,
         'unitPrice', oi."unitPrice"::float8, 'total', oi.total::float8, 'status', oi.status,
@@ -148,6 +157,54 @@ async fn caller_branch(pool: &PgPool, headers: &HeaderMap) -> Result<Option<Stri
     }
 }
 
+async fn order_stats(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(filters): Query<OrderFilters>,
+) -> Result<Json<Value>, ApiError> {
+    let caller = caller_branch(&state.pool, &headers).await?;
+    let branch = if filters.branch_id.is_empty() {
+        caller.unwrap_or_default()
+    } else {
+        filters.branch_id.clone()
+    };
+    let row = sqlx::query(
+        r#"SELECT
+            COUNT(*)::bigint AS total,
+            COUNT(*) FILTER (WHERE status IN ('PENDING','ACCEPTED','PREPARING','READY','SERVED'))::bigint AS pending,
+            COUNT(*) FILTER (WHERE status = 'COMPLETED')::bigint AS completed,
+            COALESCE(SUM(total), 0)::float8 AS revenue,
+            COUNT(*) FILTER (WHERE "createdAt"::date = CURRENT_DATE)::bigint AS today_total,
+            COUNT(*) FILTER (WHERE "createdAt"::date = CURRENT_DATE AND status IN ('PENDING','ACCEPTED','PREPARING','READY','SERVED'))::bigint AS today_pending,
+            COUNT(*) FILTER (WHERE "createdAt"::date = CURRENT_DATE AND status = 'COMPLETED')::bigint AS today_completed,
+            COALESCE(SUM(total) FILTER (WHERE "createdAt"::date = CURRENT_DATE), 0)::float8 AS today_revenue,
+            COUNT(*) FILTER (WHERE "createdAt"::date = CURRENT_DATE - INTERVAL '1 day')::bigint AS yesterday_total,
+            COALESCE(SUM(total) FILTER (WHERE "createdAt"::date = CURRENT_DATE - INTERVAL '1 day'), 0)::float8 AS yesterday_revenue
+           FROM "Order" WHERE "deletedAt" IS NULL AND ($1 = '' OR "branchId" = $1)"#,
+    )
+    .bind(&branch)
+    .fetch_one(&state.pool)
+    .await
+    .map_err(|_| ApiError::Internal)?;
+    use sqlx::Row;
+    Ok(Json(json!({
+        "total": row.get::<i64,_>("total"),
+        "pending": row.get::<i64,_>("pending"),
+        "completed": row.get::<i64,_>("completed"),
+        "revenue": row.get::<f64,_>("revenue"),
+        "today": {
+            "total": row.get::<i64,_>("today_total"),
+            "pending": row.get::<i64,_>("today_pending"),
+            "completed": row.get::<i64,_>("today_completed"),
+            "revenue": row.get::<f64,_>("today_revenue"),
+        },
+        "yesterday": {
+            "total": row.get::<i64,_>("yesterday_total"),
+            "revenue": row.get::<f64,_>("yesterday_revenue"),
+        }
+    })))
+}
+
 async fn list_orders(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -160,20 +217,29 @@ async fn list_orders(
         filters.branch_id.clone()
     };
     let status = filters.status.clone();
+    let type_ = filters.type_.clone();
+    let search = filters.search.clone();
     let page = filters.page.max(1);
     let page_size = filters.page_size.clamp(1, 200);
     let offset = (page - 1) * page_size;
     let rows = sqlx::query(&format!(
         r#"SELECT {ORDER_JSON} AS value FROM "Order" o
+           LEFT JOIN "DiningTable" dt ON dt.id = o."tableId"
+           LEFT JOIN "Customer" c ON c.id = o."customerId"
            WHERE o."deletedAt" IS NULL
              AND ($1 = '' OR o."branchId" = $1)
              AND ($2 = '' OR o.status = $2)
-             AND ($3 = '' OR o."createdAt" >= $3::date)
-             AND ($4 = '' OR o."createdAt" < ($4::date + INTERVAL '1 day'))
-           ORDER BY o."createdAt" DESC LIMIT $5 OFFSET $6"#
+             AND ($3 = '' OR o.type = $3)
+             AND ($4 = '' OR o."orderNumber" ILIKE '%' || $4 || '%'
+                  OR c.name ILIKE '%' || $4 || '%' OR COALESCE(c.phone,'') ILIKE '%' || $4 || '%')
+             AND ($5 = '' OR o."createdAt" >= $5::date)
+             AND ($6 = '' OR o."createdAt" < ($6::date + INTERVAL '1 day'))
+           ORDER BY o."createdAt" DESC LIMIT $7 OFFSET $8"#
     ))
     .bind(&branch)
     .bind(&status)
+    .bind(&type_)
+    .bind(&search)
     .bind(&filters.from)
     .bind(&filters.to)
     .bind(page_size)
@@ -185,11 +251,18 @@ async fn list_orders(
         ApiError::Internal
     })?;
     let total: i64 = sqlx::query_scalar(
-        r#"SELECT COUNT(*) FROM "Order" o WHERE o."deletedAt" IS NULL
-           AND ($1 = '' OR o."branchId" = $1) AND ($2 = '' OR o.status = $2)"#,
+        r#"SELECT COUNT(*) FROM "Order" o
+           LEFT JOIN "Customer" c ON c.id = o."customerId"
+           WHERE o."deletedAt" IS NULL
+             AND ($1 = '' OR o."branchId" = $1) AND ($2 = '' OR o.status = $2)
+             AND ($3 = '' OR o.type = $3)
+             AND ($4 = '' OR o."orderNumber" ILIKE '%' || $4 || '%'
+                  OR COALESCE(c.name,'') ILIKE '%' || $4 || '%' OR COALESCE(c.phone,'') ILIKE '%' || $4 || '%')"#,
     )
     .bind(&branch)
     .bind(&status)
+    .bind(&type_)
+    .bind(&search)
     .fetch_one(&state.pool)
     .await
     .map_err(|_| ApiError::Internal)?;
@@ -216,7 +289,9 @@ async fn by_tables(
     let rows = sqlx::query(
         r#"SELECT json_build_object(
                'id', o.id, 'orderNumber', o."orderNumber", 'status', o.status,
-               'type', o.type, 'total', o.total::float8, 'tableId', o."tableId",
+               'type', o.type, 'subtotal', o.subtotal::float8, 'discount', o.discount::float8,
+               'tax', o.tax::float8, 'serviceCharge', o."serviceCharge"::float8,
+               'total', o.total::float8, 'tableId', o."tableId",
                'createdAt', o."createdAt",
                'itemCount', (SELECT COUNT(*) FROM "OrderItem" oi WHERE oi."orderId"=o.id)
            ) AS value FROM "Order" o
@@ -433,7 +508,7 @@ async fn create_order(
         }
 
         let recipes = sqlx::query(
-            r#"SELECT ri."ingredientId", ri.quantity FROM "RecipeItem" ri
+            r#"SELECT ri."ingredientId", ri.quantity::float8 AS quantity FROM "RecipeItem" ri
                JOIN "Recipe" r ON r.id = ri."recipeId" WHERE r."menuItemId" = $1"#,
         )
         .bind(&item.menu_item_id)
@@ -513,7 +588,7 @@ async fn cancel_order(
         return Ok(Json(json!({ "id": id, "status": "CANCELLED" })));
     }
     let items =
-        sqlx::query(r#"SELECT "menuItemId", quantity FROM "OrderItem" WHERE "orderId" = $1"#)
+        sqlx::query(r#"SELECT "menuItemId", quantity::int4 AS quantity FROM "OrderItem" WHERE "orderId" = $1"#)
             .bind(&id)
             .fetch_all(&mut *tx)
             .await
@@ -522,7 +597,7 @@ async fn cancel_order(
         let menu_item_id: String = item.get("menuItemId");
         let quantity: i32 = item.get("quantity");
         let recipes = sqlx::query(
-            r#"SELECT ri."ingredientId", ri.quantity FROM "RecipeItem" ri
+            r#"SELECT ri."ingredientId", ri.quantity::float8 AS quantity FROM "RecipeItem" ri
                JOIN "Recipe" r ON r.id = ri."recipeId" WHERE r."menuItemId" = $1"#,
         )
         .bind(&menu_item_id)
@@ -836,6 +911,7 @@ fn app(state: Arc<AppState>) -> Router {
         )
         .route("/ready", get(|| async { Json(json!({"ready":true})) }))
         .route("/api/v1/orders", get(list_orders).post(create_order))
+        .route("/api/v1/orders/stats", get(order_stats))
         .route("/api/v1/orders/by-tables", get(by_tables))
         .route("/api/v1/pos-drafts", get(list_drafts))
         .route(

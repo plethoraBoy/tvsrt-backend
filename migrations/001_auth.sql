@@ -157,7 +157,7 @@ VALUES (
     'user-admin',
     'admin@pos.com',
     'Admin User',
-    '$2b$12$ZpXAFMsUfzMd3uvEMNv59OGB9DLc4LYbNFWsssDrx8vSamvcn7Kwa',
+    '$2b$12$dXMrGw2aZofIqJPPqQyqEO9/CAlyt0L3Cz0h/eRWrrblsBI0tcNGi',
     'role-super-admin',
     'branch-main',
     CURRENT_TIMESTAMP

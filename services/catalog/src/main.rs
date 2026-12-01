@@ -297,7 +297,12 @@ async fn create_category(
 
 async fn list_items(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Value>>, ApiError> {
     let rows = sqlx::query(
-        r#"SELECT json_build_object('id', id, 'categoryId', "categoryId", 'name', name, 'price', price::float8, 'available', available) AS value
+        r#"SELECT json_build_object(
+                'id', id, 'categoryId', "categoryId", 'name', name, 'nameTa', "nameTa",
+                'description', description, 'imageUrl', "imageUrl", 'price', price::float8,
+                'cost', cost::float8, 'taxRate', "taxRate"::float8, 'station', station,
+                'available', available, 'isVeg', "isVeg", 'createdAt', "createdAt"
+           ) AS value
            FROM "MenuItem" WHERE "deletedAt" IS NULL ORDER BY name LIMIT 200"#,
     )
     .fetch_all(&state.pool)

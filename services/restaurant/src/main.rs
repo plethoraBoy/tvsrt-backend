@@ -55,13 +55,13 @@ struct TableInput {
     #[serde(default, alias = "floorId", alias = "floor_id")]
     floor_id: Option<String>,
     #[serde(default)]
-    capacity: i32,
+    capacity: Option<i32>,
     #[serde(default)]
     status: Option<String>,
     #[serde(default, alias = "posX")]
-    pos_x: i32,
+    pos_x: Option<i32>,
     #[serde(default, alias = "posY")]
-    pos_y: i32,
+    pos_y: Option<i32>,
     #[serde(default)]
     shape: Option<String>,
 }
@@ -316,8 +316,8 @@ async fn create_table(
     let floor_id = req.floor_id.filter(|v| !v.is_empty()).ok_or_else(|| ApiError::BadRequest("Floor required".to_string()))?;
     let id = Uuid::new_v4().to_string();
     sqlx::query(r#"INSERT INTO "DiningTable" (id,"floorId",number,capacity,status,"posX","posY",shape) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)"#)
-        .bind(&id).bind(floor_id).bind(number).bind(req.capacity)
-        .bind(req.status.as_deref().unwrap_or("AVAILABLE")).bind(req.pos_x).bind(req.pos_y)
+        .bind(&id).bind(floor_id).bind(number).bind(req.capacity.unwrap_or(4))
+        .bind(req.status.as_deref().unwrap_or("AVAILABLE")).bind(req.pos_x.unwrap_or(0)).bind(req.pos_y.unwrap_or(0))
         .bind(req.shape.as_deref().unwrap_or("square"))
         .execute(&state.pool).await.map_err(|_| ApiError::Internal)?;
     Ok((
@@ -331,9 +331,9 @@ async fn update_table(
     Path(id): Path<String>,
     Json(req): Json<TableInput>,
 ) -> Result<Json<Value>, ApiError> {
-    let r = sqlx::query(r#"UPDATE "DiningTable" SET status=COALESCE($1,status),capacity=$2,"posX"=$3,"posY"=$4,shape=$5 WHERE id=$6"#)
+    let r = sqlx::query(r#"UPDATE "DiningTable" SET status=COALESCE($1,status),capacity=COALESCE($2,capacity),"posX"=COALESCE($3,"posX"),"posY"=COALESCE($4,"posY"),shape=COALESCE($5,shape) WHERE id=$6"#)
         .bind(req.status).bind(req.capacity).bind(req.pos_x).bind(req.pos_y)
-        .bind(req.shape.as_deref().unwrap_or("square")).bind(&id)
+        .bind(req.shape.as_deref()).bind(&id)
         .execute(&state.pool).await.map_err(|_| ApiError::Internal)?;
     if r.rows_affected() == 0 {
         return Err(ApiError::NotFound);
