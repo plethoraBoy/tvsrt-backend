@@ -953,7 +953,7 @@ async fn password_reset_confirm(
 }
 
 fn app(state: Arc<AppState>) -> Router {
-    Router::new()
+    let public = Router::new()
         .route(
             "/health",
             get(|| async { Json(json!({"status":"ok","service":"identity"})) }),
@@ -969,7 +969,9 @@ fn app(state: Arc<AppState>) -> Router {
         .route(
             "/api/v1/auth/password-reset/confirm",
             axum::routing::post(password_reset_confirm),
-        )
+        );
+
+    let protected = Router::new()
         .route("/api/v1/auth/me", get(me))
         .route("/api/v1/users/attendance", get(attendance))
         .route(
@@ -1003,8 +1005,9 @@ fn app(state: Arc<AppState>) -> Router {
         .layer(middleware::from_fn_with_state(
             state.clone(),
             auth_middleware,
-        ))
-        .with_state(state)
+        ));
+
+    public.merge(protected).with_state(state)
 }
 
 #[tokio::main]
